@@ -35,7 +35,7 @@ import {
 import { fmtClock } from '@/domain/session';
 import { setRestSec } from '@/domain/setRest';
 import { alternatingSplit, isPerSide, loadCount, sideLabel, weightLabel } from '@/domain/sides';
-import { DAY_LONG } from '@/domain/week';
+import { DAY_LONG, effectiveDay, isMobilityDay } from '@/domain/week';
 import { canResume, sessionFromDraft, sessionIdOf, type WorkoutDraft } from '@/domain/workoutDraft';
 import { slotLabel } from '@/features/planner/describe';
 import { CANT_DO_OPTIONS, easierAlternative, replacementSlot } from '@/domain/cantDo';
@@ -220,6 +220,10 @@ export default function WorkoutScreen() {
   const dayParts = { warmup: has('warmup'), strength: has('main_strength') };
   const items = itemsOf(todayPlan);
   const hasConditions = (profile?.conditions.length ?? 0) > 0;
+  // En un día de Movilidad, el bloque prehab se llama Movilidad.
+  const dayCfg = week.days.find((d) => d.day === dayPlan.day);
+  const mobilityDay = !!dayCfg && isMobilityDay(effectiveDay(dayCfg, hasConditions));
+  const blockLabel = (type: BlockType) => (type === 'prehab' && mobilityDay ? 'Movilidad' : BLOCK_LABELS[type]);
   const setsDone = (key: string) => logs.filter((l) => l.itemKey === key).length;
   // Un ejercicio cambiado por otro cuenta solo lo que alcanzó a hacer; el resto lo hace el reemplazo.
   const totalSets = items.reduce((n, it) => n + (replacements[it.key] ? setsDone(it.key) : it.slot.sets), 0);
@@ -893,7 +897,7 @@ export default function WorkoutScreen() {
           <Text style={styles.hint}>Toca un ejercicio para hacerlo ahora.</Text>
           {todayPlan.blocks.map((block) => (
             <View key={block.type} style={{ gap: spacing.sm }}>
-              <Text style={styles.blockTitle}>{BLOCK_LABELS[block.type]}</Text>
+              <Text style={styles.blockTitle}>{blockLabel(block.type)}</Text>
               {items
                 .map((it, j) => ({ it, j }))
                 .filter(({ it }) => it.block === block.type)
@@ -940,7 +944,7 @@ export default function WorkoutScreen() {
           ]}
         >
           <Text style={styles.blockTitle}>
-            {BLOCK_LABELS[item.block]} · ejercicio {Math.min(position, items.length)} de {items.length}
+            {blockLabel(item.block)} · ejercicio {Math.min(position, items.length)} de {items.length}
           </Text>
           <Text style={styles.exName}>{ex?.name.es ?? item.slot.exerciseId}</Text>
           {ex && item.block === 'main_strength' && <Text style={styles.hint}>{strengthInfo(ex)}</Text>}

@@ -215,6 +215,9 @@ export const DayConfig = z.object({
   availableMinutes: z.number().int().min(10).max(120).default(45), // tiempo que tiene ese día
   // Día de lesión con fuerza suave: pocos ejercicios, sin balísticos ni saltos.
   gentleStrength: z.boolean().default(false),
+  // Día de Movilidad: calentamiento corto y un bloque de movilidad con elongación (va en el bloque
+  // prehab), sin elongación aparte. Sin lesiones, todo día de apoyo con prehab es de Movilidad.
+  mobility: z.boolean().optional(),
   // La persona pidió ajustar Fuerza a sus minutos. Sin esto, Fuerza va completa aunque tome
   // más tiempo y se le avisa; la elección queda guardada y la recibe también la IA.
   fitToTime: z.boolean().optional(),

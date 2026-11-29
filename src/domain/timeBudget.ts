@@ -24,6 +24,7 @@ const SUPPORT_MAX_MIN: Record<DayPart, number> = {
   cooldown: 12,
 };
 const SHORT_WARMUP_MIN = 5; // sin fuerza, el calentamiento solo prepara: corto
+const MOBILITY_WARMUP_MIN = 8; // día de Movilidad: entrar en calor y preparar las articulaciones (5 a 8 min)
 const LEAD_ORDER: DayPart[] = ['main', 'prehab', 'cooldown', 'warmup'];
 
 const MAX_COUNT: Record<DayPart, number> = { warmup: 8, prehab: 6, main: 10, cooldown: 8 };
@@ -64,7 +65,11 @@ export function partBudgets(cfg: DayConfig, level: Level): Partial<Record<DayPar
 
   const gentle = cfg.gentleStrength && lead === 'main';
   const support = DAY_PARTS.filter((p) => cfg.blocks[p].enabled && p !== lead);
-  const partMax = (p: DayPart) => (p === 'warmup' && !cfg.blocks.main.enabled ? SHORT_WARMUP_MIN : SUPPORT_MAX_MIN[p]);
+  // Día de Movilidad: el calentamiento es un cuarto del día, entre 5 y 8 minutos.
+  const shortWarmup = cfg.mobility
+    ? Math.min(MOBILITY_WARMUP_MIN, Math.max(SHORT_WARMUP_MIN, cfg.availableMinutes / 4))
+    : SHORT_WARMUP_MIN;
+  const partMax = (p: DayPart) => (p === 'warmup' && !cfg.blocks.main.enabled ? shortWarmup : SUPPORT_MAX_MIN[p]);
   const supportMax = support.reduce((t, p) => t + partMax(p) * 60, 0);
   // Las partes de apoyo comparten el 40% del día, o la mitad si son tres.
   const share = support.length === 3 ? 0.5 : 0.4;

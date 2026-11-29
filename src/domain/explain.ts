@@ -6,7 +6,7 @@ import { lastSessionOf } from './progression';
 import type { DayConfig, DayPlan, Exercise, ExerciseSlot, LocalProfile, WorkoutSession } from './schema';
 import { weightLabel } from './sides';
 import { anchorIds, type DayFocus, FOCUS_LABEL, type Intensity, isArmAccessory, weekFocus } from './strength';
-import { DAY_LONG } from './week';
+import { DAY_LONG, effectiveDay, isMobilityDay } from './week';
 
 // Por qué la semana y el día son como son. Lo arma la app con los datos reales (semana del ciclo,
 // lo que hizo la última vez, lo que trabaja cada día), así nunca dice algo que no pasó.
@@ -248,7 +248,9 @@ export function explainDay(input: {
   /** Zona del día cuando la Fuerza de la semana va dividida. */
   focus?: DayFocus;
 }): string[] {
-  const { dayPlan, cfg, profile } = input;
+  const { dayPlan, profile } = input;
+  const cfg = effectiveDay(input.cfg, profile.conditions.length > 0);
+  const mobility = isMobilityDay(cfg);
   const byId = new Map(input.exercises.map((e) => [e.id, e]));
   const block = (type: DayPlan['blocks'][number]['type']) => dayPlan.blocks.find((b) => b.type === type)?.slots ?? [];
   const ex = (s: ExerciseSlot) => byId.get(s.exerciseId);
@@ -276,12 +278,20 @@ export function explainDay(input: {
               ? `cada movimiento de la Fuerza de hoy tiene su preparación: ${join(ready.map((m) => MOVEMENT_LABEL[m]))}`
               : 'entrada en calor general'
           }${missing.length ? `; ${join(missing.map((m) => MOVEMENT_LABEL[m]))} no tiene uno específico hoy` : ''}. Cada ejercicio dice qué prepara.`
-        : `Calentamiento · ${warm.length}: suave, para entrar en calor sin cargar la zona que cuidas.`,
+        : mobility
+          ? `Calentamiento · ${warm.length}: corto, para entrar en calor y soltar las articulaciones que vas a mover.`
+          : `Calentamiento · ${warm.length}: suave, para entrar en calor sin cargar la zona que cuidas.`,
     );
   }
 
   const prehab = block('prehab');
-  if (prehab.length) {
+  if (prehab.length && mobility) {
+    const stretches = prehab.filter((s) => ex(s)?.movementPattern === 'stretch').length;
+    const moving = prehab.length - stretches;
+    lines.push(
+      `Movilidad · ${prehab.length}: primero ${moving} de movilidad activa y después ${stretches} de elongación, recorriendo el cuerpo. Por eso no lleva elongación aparte.`,
+    );
+  } else if (prehab.length) {
     const own = new Set(
       profile.conditions.flatMap(
         (c) => MEDICAL_CONDITIONS.find((m) => m.id === c.conditionId)?.prehabExerciseIds ?? [],

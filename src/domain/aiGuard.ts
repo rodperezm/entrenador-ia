@@ -28,7 +28,7 @@ import type {
   PlannedBlock,
   WorkoutSession,
 } from './schema';
-import type { DayPart } from './week';
+import { DAYS, type DayPart, effectiveDay, isMobilityDay } from './week';
 
 // Última revisión de lo que entrega la IA. Ella elige, pero aquí se asegura lo que no
 // puede quedar a su criterio: ejercicios fijos del bloque, partes y orden del día, fuerza
@@ -299,13 +299,19 @@ function withinLimits(slot: ExerciseSlot, block: BlockType, input: GuardInput, c
 
 export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): GeneratedWeekPlan {
   // Las sesiones de descarga no sirven de referencia para la carga (ver markDeload).
-  const input = { ...rawInput, history: markDeload(rawInput.history, rawInput.days) };
+  // Los días de Movilidad no se le piden a la IA: los arman las reglas (ver buildAiRequest).
+  const effective = rawInput.days.map((d) => effectiveDay(d, rawInput.profile.conditions.length > 0));
+  const input = { ...rawInput, days: effective, history: markDeload(rawInput.history, rawInput.days) };
   const { days, profile, exercises, history, lockedByDay } = input;
   const cycle = cycleInfo(history, profile, days);
   let restored = false;
   const zones = weekFocus(days);
   let rezoned = false;
-  const withStep = ensureLadderStep(plan.days, input, cycle);
+  const withStep = ensureLadderStep(
+    plan.days.filter((d) => !days.some((c) => c.day === d.day && isMobilityDay(c))),
+    input,
+    cycle,
+  );
   const guarded = withStep.map((day) => {
     const cfg = days.find((d) => d.day === day.day);
     if (!cfg) return day;
@@ -375,5 +381,10 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
     });
     return { ...day, blocks };
   });
-  return { ...plan, days: guarded, summary: restored ? FIXED_KEPT_SUMMARY : rezoned ? REZONED_SUMMARY : plan.summary };
+  const mobilityDays = days
+    .filter(isMobilityDay)
+    .map((cfg) => generateDayByRules(cfg, guarded, profile, exercises, history, 1, [], days, !!input.rotate));
+  const order = (d: DayPlan) => DAYS.findIndex((x) => x.id === d.day);
+  const all = [...guarded, ...mobilityDays].sort((a, b) => order(a) - order(b));
+  return { ...plan, days: all, summary: restored ? FIXED_KEPT_SUMMARY : rezoned ? REZONED_SUMMARY : plan.summary };
 }

@@ -52,6 +52,34 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.23.0 · 29 de noviembre de 2026
+
+Día de Movilidad nuevo, también para quien tiene una lesión, y ningún ejercicio repetido en el mismo día.
+
+**Qué cambia para la persona**
+
+- El día de Movilidad tiene dos partes. Primero un calentamiento corto (5 a 8 minutos): marcha en el lugar y círculos o balanceos de las articulaciones. Después la movilidad: primero movilidad activa (gato-camello, rotación torácica, «el mejor estiramiento del mundo») y al final elongación de zonas grandes. Ya no lleva un bloque de elongación aparte.
+- Quien tiene una lesión también puede elegir Movilidad. En «Mi perfil», cada día libre ofrece Descanso, Lesión, Movilidad y Elongación (en dos filas de dos), con un contador de minutos para cada tipo. En «Semana», al ajustar un día, también aparece Movilidad.
+- Ningún ejercicio se repite entre las partes de un mismo día. Antes, por ejemplo, un estiramiento podía salir en Movilidad y otra vez en Elongación.
+- «¿Por qué esta sesión?» explica el día de Movilidad, en vez de hablar de la lesión.
+
+**Qué cambia por dentro**
+
+- Datos del día (`DayConfig`): marca opcional `mobility`. El día de Movilidad usa el bloque `prehab` con esa marca, sin `cooldown`. Al elegir días, `DayChoice` acepta la parte `mobility` (`MOBILITY_DAY`, `dayTypeParts`).
+- `effectiveDay` (en `week.ts`): sin lesión, todo día de apoyo con `prehab` y sin Fuerza se lee como Movilidad. Así los días guardados antes se arman de la forma nueva sin migrar datos.
+- Reglas (`generator.ts`, `mobilityDay`): primero arma el bloque de movilidad y después el calentamiento, apuntando a esas mismas zonas. En todos los días, una parte no repite lo que ya salió en otra.
+- Tiempo (`timeBudget.ts`): en Movilidad, el calentamiento es un cuarto del día, entre 5 y 8 minutos.
+- IA: `buildAiRequest` no le pide los días de Movilidad, y `guardAiPlan` los agrega armados por reglas. La función `generate-plan` no cambió.
+- Pantallas: perfil (`WeekStep`), ajustes del día, rutina del día, entrenamiento (el bloque se llama «Movilidad»), calendario y explicación del día.
+- Pruebas nuevas en `tests/mobilityDay.test.ts` (189 en total).
+- Sin cambios en la base de datos.
+
+**Notas para quien siga el trabajo**
+
+- La huella de cada día (`dayConfigHash`) depende del orden de los campos. Al recargar, la semana se lee con el esquema y sus campos quedan en ese orden. Por eso `applyDayChoice` entrega el día en el orden del esquema (`inSavedOrder`); sin eso, un día de Movilidad recién armado aparecía como «cambió». Un campo que se agregue a mano con `{ ...cfg, campo }` tiene el mismo riesgo.
+- El revisor de los casos fijos de la IA solo revisa los días que se le pidieron a la IA, así que no revisa los de Movilidad.
+- Vuelta atrás: publicar la app desde `v1.22.0`. Los días marcados como Movilidad quedarían como días de Lesión: la marca `mobility` se ignora y el día no tiene elongación. Habría que volver a elegirlos.
+
 ### 1.22.0 · 29 de noviembre de 2026
 
 Los días de Lesión y de Elongación ya no comparten el tiempo.

@@ -1,5 +1,5 @@
 import type { DayOfWeek, WeekConfig } from './schema';
-import { dayChoiceLabel, dayChoiceOf, DAYS } from './week';
+import { dayChoiceLabel, dayChoiceOf, DAYS, effectiveDay } from './week';
 
 // Recordatorios sin servidor: un archivo de calendario (.ics) con los días de entrenamiento.
 // La persona lo agrega a su calendario y el teléfono se encarga de avisar.
@@ -64,7 +64,7 @@ export function buildCalendar(week: WeekConfig, options: CalendarOptions): strin
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute, 0);
     start.setDate(start.getDate() + ((WEEKDAY[d.day] - start.getDay() + 7) % 7));
     const end = new Date(start.getTime() + d.availableMinutes * 60_000);
-    const parts = dayChoiceLabel(dayChoiceOf(d), hasConditions);
+    const parts = dayChoiceLabel(dayChoiceOf(effectiveDay(d, hasConditions)), hasConditions);
     const dayName = DAYS.find((x) => x.id === d.day)?.short ?? d.day;
     const description = [
       `${parts} · ${d.availableMinutes} min.`,

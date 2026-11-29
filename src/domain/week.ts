@@ -1,5 +1,6 @@
 import type { MuscleGroupId } from './catalog';
 import type { DayConfig, DayOfWeek, LocalProfile, WeekConfig } from './schema';
+import { DayConfig as DayConfigSchema } from './schema';
 import { MAX_STRENGTH_DAYS, weekFocus } from './strength';
 
 export const DAYS: { id: DayOfWeek; short: string; long: string }[] = [
@@ -82,16 +83,21 @@ export const defaultWeekConfig = (): WeekConfig => ({ days: DAYS.map((d) => defa
 // Cada día se arma marcando sus partes; sin ninguna es día de descanso.
 export type DayPart = 'warmup' | 'prehab' | 'main' | 'cooldown';
 export const DAY_PARTS: DayPart[] = ['warmup', 'prehab', 'main', 'cooldown'];
-export const DAY_TYPE_PARTS: DayPart[] = ['main', 'prehab', 'cooldown']; // lo que se elige: el calentamiento acompaña
-export type DayChoice = DayPart[]; // [] = descanso
+// Lo que se elige en un día: las partes y, aparte, Movilidad (que va sola, con un calentamiento corto).
+export type DayChoicePart = DayPart | 'mobility';
+export type DayChoice = DayChoicePart[]; // [] = descanso
+// Lo que se elige por día; el calentamiento acompaña. Sin lesiones, el apoyo es Movilidad.
+export const dayTypeParts = (hasConditions: boolean): DayChoicePart[] =>
+  hasConditions ? ['main', 'prehab', 'mobility', 'cooldown'] : ['main', 'mobility', 'cooldown'];
 
 const MIN_DAY_MINUTES = 10;
 const MIN_STRENGTH_MINUTES = 20;
 export const minDayMinutes = (parts: DayChoice) => (parts.includes('main') ? MIN_STRENGTH_MINUTES : MIN_DAY_MINUTES);
 
 // Fuerza siempre lleva calentamiento y elongación; Lesión siempre lleva calentamiento;
-// Elongación puede ir sola y el calentamiento nunca va solo.
+// Elongación puede ir sola y el calentamiento nunca va solo. Movilidad va sola con su calentamiento.
 export const normalizeDayParts = (parts: DayChoice): DayChoice => {
+  if (parts.includes('mobility')) return ['warmup', 'mobility'];
   const main = parts.includes('main');
   const prehab = parts.includes('prehab');
   return DAY_PARTS.filter((p) => {
@@ -102,14 +108,16 @@ export const normalizeDayParts = (parts: DayChoice): DayChoice => {
 
 export const dayIncludedNote = (parts: DayChoice) => {
   if (parts.includes('main')) return 'Calentamiento y Elongación siempre van con Fuerza.';
+  if (parts.includes('mobility')) return 'Un calentamiento corto y después movilidad, que ya incluye elongar.';
   if (parts.includes('prehab')) return 'Incluye un calentamiento suave. Elongación es opcional.';
   return parts.length ? 'Sin calentamiento: estira lento y sin forzar.' : null;
 };
 
-export const dayPartLabel = (p: DayPart, hasConditions: boolean) =>
+export const dayPartLabel = (p: DayChoicePart, hasConditions: boolean) =>
   ({
     warmup: 'Calentamiento',
     prehab: hasConditions ? 'Lesión' : 'Movilidad',
+    mobility: 'Movilidad',
     main: 'Fuerza',
     cooldown: 'Elongación',
   })[p];
@@ -121,19 +129,37 @@ export const dayChoiceLabel = (parts: DayChoice, hasConditions: boolean) =>
 export const sameChoice = (a: DayChoice, b: DayChoice) => a.length === b.length && a.every((p) => b.includes(p));
 
 // Marca o desmarca una parte; quitar la última deja el día en descanso.
-export const toggleDayPart = (parts: DayChoice, p: DayPart): DayChoice => {
-  const chosen: DayChoice = parts.filter((x) => x !== 'warmup');
+// Movilidad va sola: al marcarla salen las demás, y al marcar otra sale Movilidad.
+export const toggleDayPart = (parts: DayChoice, p: DayChoicePart): DayChoice => {
+  if (p === 'mobility') return parts.includes('mobility') ? [] : ['warmup', 'mobility'];
+  const chosen: DayChoice = parts.filter((x) => x !== 'warmup' && x !== 'mobility');
   return normalizeDayParts(chosen.includes(p) ? chosen.filter((x) => x !== p) : [...chosen, p]);
 };
 
+// Los campos del día en el mismo orden en que quedan al leer la semana guardada: la huella del día
+// (ver dayConfigHash) depende del orden, y un campo agregado al final la cambiaría al recargar.
+const DAY_FIELDS = Object.keys(DayConfigSchema.shape);
+const inSavedOrder = (cfg: DayConfig): DayConfig => {
+  const fields = cfg as Record<string, unknown>;
+  const keys = [...DAY_FIELDS.filter((k) => k in fields), ...Object.keys(fields).filter((k) => !DAY_FIELDS.includes(k))];
+  return Object.fromEntries(keys.map((k) => [k, fields[k]])) as DayConfig;
+};
+
 // Activa las partes elegidas conservando lo personal del día (lugar, grupos, cantidades).
+// Movilidad usa el bloque prehab, con su propia marca y sin elongación aparte.
 export function applyDayChoice(cfg: DayConfig, choice: DayChoice): DayConfig {
+  return inSavedOrder(withDayChoice(cfg, choice));
+}
+function withDayChoice(cfg: DayConfig, choice: DayChoice): DayConfig {
   const parts = normalizeDayParts(choice);
-  if (!parts.length) return { ...cfg, active: false, gentleStrength: false };
+  const { mobility: _mobility, ...rest } = cfg;
+  if (!parts.length) return { ...rest, active: false, gentleStrength: false };
   const b = cfg.blocks;
-  const has = (p: DayPart) => parts.includes(p);
+  const mobility = parts.includes('mobility');
+  const has = (p: DayPart) => parts.includes(p) || (p === 'prehab' && mobility);
   return {
-    ...cfg,
+    ...rest,
+    ...(mobility ? { mobility: true } : {}),
     active: true,
     availableMinutes: Math.max(cfg.availableMinutes, minDayMinutes(parts)),
     gentleStrength: cfg.gentleStrength && canBeGentle(parts),
@@ -142,7 +168,7 @@ export function applyDayChoice(cfg: DayConfig, choice: DayChoice): DayConfig {
       prehab: {
         ...b.prehab,
         enabled: has('prehab'),
-        // Día dedicado a la lesión (sin fuerza): más ejercicios para ella, salvo que fijara la cantidad.
+        // Día dedicado a la lesión o a la movilidad (sin fuerza): más ejercicios, salvo que fijara la cantidad.
         exerciseCount:
           has('prehab') && !has('main') && !b.prehab.fixedCount
             ? Math.max(b.prehab.exerciseCount, 4)
@@ -153,6 +179,16 @@ export function applyDayChoice(cfg: DayConfig, choice: DayChoice): DayConfig {
     },
   };
 }
+
+// Día de apoyo con prehab y sin Fuerza: es de Movilidad si se marcó así o si la persona no tiene
+// lesiones (los días guardados antes de existir Movilidad se leen así). Va sin elongación aparte.
+export function effectiveDay(cfg: DayConfig, hasConditions: boolean): DayConfig {
+  const support = cfg.active && cfg.blocks.prehab.enabled && !cfg.blocks.main.enabled;
+  if (!support || (!cfg.mobility && hasConditions)) return cfg.mobility ? { ...cfg, mobility: undefined } : cfg;
+  return { ...cfg, mobility: true, blocks: { ...cfg.blocks, cooldown: { ...cfg.blocks.cooldown, enabled: false } } };
+}
+export const isMobilityDay = (cfg: DayConfig) =>
+  !!cfg.mobility && cfg.active && cfg.blocks.prehab.enabled && !cfg.blocks.main.enabled;
 
 // Vuelve a dejar que la app decida la cantidad de ejercicios según los minutos.
 export const withAutoCounts = (cfg: DayConfig): DayConfig => ({
@@ -172,6 +208,7 @@ export const withGentleStrength = (cfg: DayConfig): DayConfig => ({
 
 export function dayChoiceOf(cfg: DayConfig): DayChoice {
   if (!cfg.active) return [];
+  if (isMobilityDay(cfg)) return ['warmup', 'mobility'];
   return DAY_PARTS.filter((p) => cfg.blocks[p].enabled);
 }
 
@@ -229,20 +266,31 @@ export const minutesRange = (parts: DayChoice) => (parts.includes('main') ? STRE
 // Tipos de día que se eligen: Fuerza, o un día de apoyo. La Lesión (o la Movilidad, sin lesión)
 // nunca va el mismo día que la Fuerza: son días distintos.
 export const STRENGTH_DAY: DayChoice = ['warmup', 'main', 'cooldown'];
-export const CARE_DAY: DayChoice = ['warmup', 'prehab', 'cooldown']; // lesión o movilidad, con calentamiento y elongación
+export const CARE_DAY: DayChoice = ['warmup', 'prehab', 'cooldown']; // lesión, con calentamiento y elongación
+export const MOBILITY_DAY: DayChoice = ['warmup', 'mobility']; // calentamiento corto y movilidad con elongación
 export const STRETCH_DAY: DayChoice = ['cooldown'];
-export type DayKind = 'strength' | 'care' | 'stretch' | 'rest';
-export const dayKindOf = (parts: DayChoice): DayKind =>
-  parts.includes('main') ? 'strength' : parts.includes('prehab') ? 'care' : parts.length ? 'stretch' : 'rest';
+export type DayKind = 'strength' | 'care' | 'mobility' | 'stretch' | 'rest';
+// Sin lesiones, un día con prehab guardado antes de existir Movilidad se lee como Movilidad.
+export const dayKindOf = (parts: DayChoice, hasConditions = true): DayKind =>
+  parts.includes('main')
+    ? 'strength'
+    : parts.includes('mobility') || (parts.includes('prehab') && !hasConditions)
+      ? 'mobility'
+      : parts.includes('prehab')
+        ? 'care'
+        : parts.length
+          ? 'stretch'
+          : 'rest';
 export const DAY_KIND_PARTS: Record<DayKind, DayChoice> = {
   strength: STRENGTH_DAY,
   care: CARE_DAY,
+  mobility: MOBILITY_DAY,
   stretch: STRETCH_DAY,
   rest: [],
 };
 
 // Marca o desmarca una parte sin juntar Fuerza con Lesión: al agregar una, sale la otra.
-export const toggleDayType = (parts: DayChoice, p: DayPart): DayChoice => {
+export const toggleDayType = (parts: DayChoice, p: DayChoicePart): DayChoice => {
   const adding = !parts.includes(p);
   const base = adding && p === 'main' ? parts.filter((x) => x !== 'prehab') : parts;
   const clean = adding && p === 'prehab' ? base.filter((x) => x !== 'main') : base;

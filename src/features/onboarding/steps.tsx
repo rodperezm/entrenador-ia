@@ -541,10 +541,9 @@ export function WeekStep({ draft, update }: StepProps) {
   const hasConditions = draft.conditions.length > 0;
   const maxDays = maxStrengthDays(draft.level);
   const mondayStart = new Date().getDay() === 1;
-  const kindOf = (day: DayOfWeek) => dayKindOf(draft.weekChoices[day]);
-  const strengthDays = DAYS.filter((d) => kindOf(d.id) === 'strength').map((d) => d.id);
-  const careDays = DAYS.filter((d) => kindOf(d.id) === 'care').map((d) => d.id);
-  const stretchDays = DAYS.filter((d) => kindOf(d.id) === 'stretch').map((d) => d.id);
+  const kindOf = (day: DayOfWeek) => dayKindOf(draft.weekChoices[day], hasConditions);
+  const daysOf = (kind: DayKind) => DAYS.filter((d) => kindOf(d.id) === kind).map((d) => d.id);
+  const strengthDays = daysOf('strength');
   const count = strengthDays.length;
   const today = DAYS[(new Date().getDay() + 6) % 7].id;
   const [startDay, setStartDay] = useState<DayOfWeek>(strengthDays[0] ?? today);
@@ -554,16 +553,17 @@ export function WeekStep({ draft, update }: StepProps) {
     strengthDays.length ? draft.weekMinutes[strengthDays[0]] : STRENGTH_MINUTES.initial,
     STRENGTH_MINUTES,
   );
-  // Lesión (o Movilidad) y Elongación llevan cada una su tiempo: elongar suele tomar menos.
-  const careMinutes = clampTo(
-    careDays.length ? draft.weekMinutes[careDays[0]] : EXTRA_MINUTES.initial,
-    EXTRA_MINUTES,
-  );
-  const stretchMinutes = clampTo(
-    stretchDays.length ? draft.weekMinutes[stretchDays[0]] : EXTRA_MINUTES.initial,
-    EXTRA_MINUTES,
-  );
-  const currentMinutes = { strength: strengthMinutes, care: careMinutes, stretch: stretchMinutes };
+  // Lesión, Movilidad y Elongación llevan cada una su tiempo: elongar suele tomar menos.
+  const supportMinutes = (kind: DayKind) => {
+    const days = daysOf(kind);
+    return clampTo(days.length ? draft.weekMinutes[days[0]] : EXTRA_MINUTES.initial, EXTRA_MINUTES);
+  };
+  const currentMinutes = {
+    strength: strengthMinutes,
+    care: supportMinutes('care'),
+    mobility: supportMinutes('mobility'),
+    stretch: supportMinutes('stretch'),
+  };
 
   // Guarda la semana con los minutos de cada tipo de día. Un día de fuerza suave deja de serlo
   // si ya no junta Lesión con Fuerza.
@@ -572,7 +572,7 @@ export function WeekStep({ draft, update }: StepProps) {
       weekChoices: choices,
       weekMinutes: Object.fromEntries(
         DAYS.map((d) => {
-          const kind = dayKindOf(choices[d.id]);
+          const kind = dayKindOf(choices[d.id], hasConditions);
           return [d.id, kind === 'rest' ? draft.weekMinutes[d.id] : minutes[kind]];
         }),
       ) as Draft['weekMinutes'],
@@ -607,7 +607,13 @@ export function WeekStep({ draft, update }: StepProps) {
   const setExtra = (day: DayOfWeek, kind: DayKind) => save({ ...draft.weekChoices, [day]: DAY_KIND_PARTS[kind] });
 
   const freeDays = DAYS.filter((d) => kindOf(d.id) !== 'strength');
-  const careLabel = hasConditions ? 'Lesión' : 'Movilidad';
+  // Con lesión: Descanso, Lesión, Movilidad y Elongación. Sin lesión: Descanso, Movilidad y Elongación.
+  const supportKinds: [DayKind, string][] = [
+    ['rest', 'Descanso'],
+    ...(hasConditions ? ([['care', 'Lesión']] as [DayKind, string][]) : []),
+    ['mobility', 'Movilidad'],
+    ['stretch', 'Elongación'],
+  ];
   // `day`: botón de día de la semana; los 7 reparten el ancho para caber en una fila.
   const chip = (label: string, on: boolean, onPress: () => void, key?: string, day = false) => (
     <Pressable accessibilityRole="button" aria-selected={!!(on)}
@@ -682,14 +688,15 @@ export function WeekStep({ draft, update }: StepProps) {
       <View style={styles.autoBox}>
         <Text style={styles.label}>
           {hasConditions
-            ? '¿Quieres sumar días para tu lesión o para elongar?'
+            ? '¿Quieres sumar días para tu lesión, de movilidad o para elongar?'
             : '¿Quieres sumar días de movilidad o elongación?'}
         </Text>
         <Text style={styles.hint}>
           Es opcional y va en los días sin Fuerza.{' '}
           {hasConditions
-            ? 'Un día de Lesión lleva calentamiento, tus ejercicios de cuidado y elongación. En los días de Fuerza, el calentamiento ya activa esa zona.'
-            : 'Un día de Movilidad lleva calentamiento, movilidad y elongación.'}
+            ? 'Un día de Lesión lleva calentamiento, tus ejercicios de cuidado y elongación. En los días de Fuerza, el calentamiento ya activa esa zona. '
+            : ''}
+          Un día de Movilidad lleva un calentamiento corto y después movilidad, que ya incluye elongar.
         </Text>
         {freeDays.map((d) => (
           <View key={d.id} style={styles.dayRow}>
@@ -697,19 +704,18 @@ export function WeekStep({ draft, update }: StepProps) {
               {d.long}
             </Text>
             <View style={styles.dayTypes}>
-              {(
-                [
-                  ['rest', 'Descanso'],
-                  ['care', careLabel],
-                  ['stretch', 'Elongación'],
-                ] as const
-              ).map(([kind, label]) => {
+              {supportKinds.map(([kind, label]) => {
                 const on = kindOf(d.id) === kind;
                 return (
                   <Pressable accessibilityRole="button" aria-selected={!!(on)}
                     key={kind}
                     onPress={() => setExtra(d.id, kind)}
-                    style={[styles.typeChip, on && (kind === 'rest' ? styles.typeChipRest : styles.typeChipOn)]}
+                    style={[
+                      styles.typeChip,
+                      // Cuatro opciones (con lesión) no caben en una fila: van en dos filas de dos.
+                      supportKinds.length > 3 && styles.typeChipHalf,
+                      on && (kind === 'rest' ? styles.typeChipRest : styles.typeChipOn),
+                    ]}
                   >
                     <Text
                       style={[styles.typeChipText, on && { color: kind === 'rest' ? colors.text : colors.onAccent }]}
@@ -723,18 +729,14 @@ export function WeekStep({ draft, update }: StepProps) {
             </View>
           </View>
         ))}
-        {(
-          [
-            ['care', careDays, careMinutes, `Minutos por día de ${careLabel}`],
-            ['stretch', stretchDays, stretchMinutes, 'Minutos por día de Elongación'],
-          ] as const
-        ).map(
-          ([kind, days, value, label]) =>
-            days.length > 0 && (
+        {supportKinds.map(
+          ([kind, label]) =>
+            kind !== 'rest' &&
+            daysOf(kind).length > 0 && (
               <View key={kind} style={styles.stepRow}>
-                <Text style={styles.stepLabel}>{label}</Text>
+                <Text style={styles.stepLabel}>{`Minutos por día de ${label}`}</Text>
                 <Stepper
-                  value={value}
+                  value={currentMinutes[kind]}
                   min={EXTRA_MINUTES.min}
                   max={EXTRA_MINUTES.max}
                   step={5}
@@ -893,6 +895,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  typeChipHalf: { flexBasis: '45%', flexGrow: 1, alignItems: 'center' },
   typeChipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   typeChipRest: { backgroundColor: colors.surfaceAlt, borderColor: colors.surfaceAlt },
   typeChipText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },

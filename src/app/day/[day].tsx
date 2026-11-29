@@ -33,7 +33,9 @@ import {
   DAYS,
   staleDays,
   DAY_LONG,
-  DAY_TYPE_PARTS,
+  dayTypeParts,
+  effectiveDay,
+  isMobilityDay,
   dayDate,
   fmtDayDate,
   isFromPastWeek,
@@ -247,7 +249,7 @@ export default function DayScreen() {
           )}
           <TimeNotice
             dayPlan={dayPlan}
-            cfg={cfg}
+            cfg={effectiveDay(cfg, hasConditions)}
             weightKg={latestWeight(records)}
             onFit={() => rebuild({ ...withAutoCounts(current), fitToTime: true })}
             onFull={() => rebuild({ ...current, fitToTime: undefined })}
@@ -282,7 +284,11 @@ export default function DayScreen() {
           {/* Qué prepara cada calentamiento y qué estira cada elongación, según la Fuerza del día. */}
           {dayPlan.blocks.map((b) => (
             <View key={b.type} style={styles.routineBlock}>
-              <Text style={styles.routineTitle}>{BLOCK_LABELS[b.type]}</Text>
+              <Text style={styles.routineTitle}>
+                {b.type === 'prehab' && isMobilityDay(effectiveDay(cfg, hasConditions))
+                  ? 'Movilidad'
+                  : BLOCK_LABELS[b.type]}
+              </Text>
               {b.type === 'main_strength' && (
                 <Text style={styles.muted}>
                   {dayPlan.chosenGroups
@@ -446,7 +452,8 @@ function AdjustPanel({
   onConfirm: () => void;
   onCancel?: () => void;
 }) {
-  const parts = dayChoiceOf(cfg);
+  const parts = dayChoiceOf(effectiveDay(cfg, hasConditions));
+  const mobility = parts.includes('mobility');
   const groups = cfg.blocks.main.muscleGroups;
   // Abierto solo si la persona ya fijó alguna cantidad a mano.
   const [showCounts, setShowCounts] = useState(() => DAY_PARTS.some((p) => cfg.blocks[p].fixedCount));
@@ -466,7 +473,7 @@ function AdjustPanel({
 
       <Text style={styles.section}>¿Qué haces este día?</Text>
       <View style={styles.chips}>
-        {DAY_TYPE_PARTS.map((p) => (
+        {dayTypeParts(hasConditions).map((p) => (
           <Chip
             key={p}
             label={dayPartLabel(p, hasConditions)}
@@ -478,7 +485,7 @@ function AdjustPanel({
               // Fuerza y Lesión van en días distintos: al elegir una, sale la otra. Los minutos se
               // acomodan al tipo de día (Fuerza 30 a 90; apoyo 10 a 40).
               onEdit((d) => {
-                const next = applyDayChoice(d, toggleDayType(dayChoiceOf(d), p));
+                const next = applyDayChoice(d, toggleDayType(dayChoiceOf(effectiveDay(d, hasConditions)), p));
                 const range = minutesRange(dayChoiceOf(next));
                 const availableMinutes = Math.min(range.max, Math.max(range.min, next.availableMinutes));
                 return next.active ? { ...next, availableMinutes } : next;
@@ -545,11 +552,11 @@ function AdjustPanel({
 
           {showCounts && cfg.blocks.prehab.enabled && (
             <BlockCard
-              title={dayPartLabel('prehab', hasConditions)}
+              title={mobility ? 'Movilidad' : dayPartLabel('prehab', hasConditions)}
               description={
-                hasConditions
-                  ? 'Prioriza ejercicios para cuidar tus condiciones.'
-                  : 'Ejercicios de movilidad y estabilidad.'
+                mobility
+                  ? 'Primero movilidad activa y después elongación.'
+                  : 'Prioriza ejercicios para cuidar tus condiciones.'
               }
             >
               <CountRow

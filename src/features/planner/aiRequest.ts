@@ -16,7 +16,7 @@ import { hardLog, wasTooHard } from '@/domain/progression';
 import { LADDER_LENGTH, ladderGuide, ladderOpen } from '@/domain/ladder';
 import { dayIntensity, focusGuide, strengthRole, weekFocus } from '@/domain/strength';
 import { leadPart, partBudgets, partCount } from '@/domain/timeBudget';
-import { DAY_PARTS } from '@/domain/week';
+import { DAY_PARTS, effectiveDay, isMobilityDay } from '@/domain/week';
 import {
   type BlockType,
   type Exercise,
@@ -191,8 +191,10 @@ export function buildAiRequest(
       // Alertas de salud que marcó al empezar (dijo que consultaría a un médico): la IA va con más cuidado.
       healthAlerts: (profile.healthAlerts ?? []).map((a) => HEALTH_ALERTS[a]),
     },
+    // Los días de Movilidad los arman las reglas de la app (calentamiento corto y movilidad): no se piden a la IA.
     week: week.days
-      .filter((d) => d.active)
+      .map((d) => effectiveDay(d, profile.conditions.length > 0))
+      .filter((d) => d.active && !isMobilityDay(d))
       .map(({ active: _active, ...d }) => ({
         ...d,
         // La cantidad de ejercicios de cada parte la calcula la app con los minutos (salvo que la persona la fije).

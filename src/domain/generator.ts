@@ -38,10 +38,10 @@ import {
   weekFocus,
   zoneOf,
 } from './strength';
-import { capMainTime, fitPart, maxCount, withMinCount } from './timeBudget';
+import { capMainTime, fitPart, maxCount, partCount, withMinCount } from './timeBudget';
 import { withSetRest } from './setRest';
 import { coverFirst, coverMuscles, dayNeeds, prepares } from './coverage';
-import { DAYS, dayDate, isFromPastWeek } from './week';
+import { DAYS, dayDate, effectiveDay, isFromPastWeek, isMobilityDay } from './week';
 
 // Generador por reglas. Produce la misma estructura que devolverá el LLM
 // (GeneratedWeekPlan), así la app no cambia cuando se conecte la IA, y sirve
@@ -508,6 +508,99 @@ function pickMain(pool: Exercise[], groups: MuscleGroupId[], count: number, prof
   }
   return ensureCurrent();
 }
+// Día de Movilidad. El bloque de movilidad lleva movilidad activa más profunda (gato-camello,
+// rotación torácica, ángeles en la pared, «el mejor estiramiento del mundo») y después elongación; el
+// calentamiento usa lo rápido (marcha, círculos, balanceos). Los ejercicios de técnica de bisagra
+// preparan la Fuerza: no entran.
+const MOBILITY_FROM_WARMUP = new Set(['worlds_greatest_stretch', 'kb_prying_goblet_squat', 'inchworm']);
+const isDeepMobility = (e: Exercise) =>
+  e.movementPattern === 'mobility' && (e.blockTypes.includes('prehab') || MOBILITY_FROM_WARMUP.has(e.id));
+// Estiramientos de zonas grandes primero; los de una zona puntual (pie, muñeca, cuello) quedan después.
+const isPointStretch = (e: Exercise) => e.blockTypes.includes('prehab');
+const isQuickWarmup = (e: Exercise) =>
+  e.blockTypes.includes('warmup') && !isDeepMobility(e) && !e.tags.includes('hinge_drill');
+
+// Ordena para recorrer el cuerpo: primero los que suman una zona nueva, después el resto.
+function spreadByGroup(list: Exercise[]): Exercise[] {
+  const seen = new Set<string>();
+  const first: Exercise[] = [];
+  const rest: Exercise[] = [];
+  for (const e of list) {
+    if (e.muscleGroups.some((g) => !seen.has(g))) {
+      first.push(e);
+      e.muscleGroups.forEach((g) => seen.add(g));
+    } else rest.push(e);
+  }
+  return [...first, ...rest];
+}
+
+// Primero se arma la movilidad y después un calentamiento corto que prepara esas mismas zonas: entrar
+// en calor con algo suave y mover las articulaciones que se van a trabajar. Ningún ejercicio se repite.
+function mobilityDay(
+  cfg: DayConfig,
+  profile: LocalProfile,
+  pool: (block: Parameters<typeof filterExercisesForUser>[2]) => Exercise[],
+  fresh: (e: Exercise) => number,
+  rand: () => number,
+  fit: (part: 'warmup' | 'prehab', slots: ExerciseSlot[]) => ExerciseSlot[],
+): DayPlan {
+  const byId = new Map<string, Exercise>();
+  for (const block of ['warmup', 'prehab', 'cooldown'] as const) for (const e of pool(block)) byId.set(e.id, e);
+  const all = [...byId.values()].sort(() => rand() - 0.5);
+  // Lo que no hizo en los últimos días va primero; entre esos, recorriendo el cuerpo.
+  const ordered = (list: Exercise[], later: (e: Exercise) => boolean = () => false) =>
+    spreadByGroup(list.sort((x, y) => fresh(y) - fresh(x) || Number(later(x)) - Number(later(y))));
+  const moving = ordered(all.filter(isDeepMobility));
+  const stretching = ordered(
+    all.filter((e) => e.movementPattern === 'stretch'),
+    isPointStretch,
+  );
+  // Mitad movilidad activa y mitad elongación; lo que sobra queda de reserva por si alcanzan los minutos.
+  const n = partCount('prehab', cfg, profile.level);
+  const half = Math.ceil(n / 2);
+  const options = [
+    ...moving.slice(0, half),
+    ...stretching.slice(0, n - half),
+    ...moving.slice(half),
+    ...stretching.slice(n - half),
+  ];
+  const fitted = fit(
+    'prehab',
+    options.map((e) => withSetRest(prescribe(e, profile, null), e, 'prehab')),
+  );
+  // En la sesión, primero se mueve y al final se estira.
+  const isStretch = (id: string) => byId.get(id)?.movementPattern === 'stretch';
+  const mobilitySlots = [
+    ...fitted.filter((s) => !isStretch(s.exerciseId)),
+    ...fitted.filter((s) => isStretch(s.exerciseId)),
+  ];
+
+  const chosen = new Set(mobilitySlots.map((s) => s.exerciseId));
+  const groups = new Set(mobilitySlots.flatMap((s) => byId.get(s.exerciseId)?.muscleGroups ?? []));
+  const warmups = pool('warmup').filter((e) => isGentle(e) && isQuickWarmup(e) && !chosen.has(e.id));
+  const touches = (e: Exercise) => Number(e.muscleGroups.some((g) => groups.has(g)));
+  // Entrar en calor con algo de bajo impacto (marcha en el lugar) antes que con algo exigente.
+  const lowImpact = (e: Exercise) => Number(e.tags.includes('low_impact'));
+  const cardio = warmups
+    .filter((e) => e.movementPattern === 'cardio')
+    .sort((x, y) => lowImpact(y) - lowImpact(x) || fresh(y) - fresh(x));
+  const joints = warmups
+    .filter((e) => e.movementPattern === 'mobility')
+    .sort((x, y) => touches(y) - touches(x) || fresh(y) - fresh(x));
+  const warmupSlots = fit(
+    'warmup',
+    [...cardio.slice(0, 1), ...joints, ...cardio.slice(1)].map((e) =>
+      withSetRest(prescribe(e, profile, null), e, 'warmup'),
+    ),
+  );
+
+  const blocks: PlannedBlock[] = [
+    { type: 'warmup', slots: warmupSlots },
+    { type: 'prehab', slots: mobilitySlots },
+  ];
+  return { day: cfg.day, location: cfg.location, blocks: blocks.filter((bl) => bl.slots.length > 0) };
+}
+
 function generateDay(
   cfg: DayConfig,
   profile: LocalProfile,
@@ -590,6 +683,9 @@ function generateDay(
   // elongación prefieren lo que no hizo en los últimos días, entre ejercicios que sirven igual.
   const recent = recentExerciseIds(plan.history);
   const fresh = (e: Exercise) => Number(!recent.has(e.id));
+  if (isMobilityDay(cfg)) return mobilityDay(cfg, profile, pool, fresh, rand, fit);
+  // Un ejercicio no se repite en el mismo día: lo que ya está en una parte no entra en la siguiente.
+  const inDay = (e: Exercise) => blocks.some((bl) => bl.slots.some((s) => s.exerciseId === e.id));
 
   if (b.warmup.enabled) {
     // Sin fuerza el calentamiento es suave. Preferir los que activen los grupos del día.
@@ -649,7 +745,9 @@ function generateDay(
     const conditionGroups = new Set(exercises.filter((e) => fromConditions.has(e.id)).flatMap((e) => e.muscleGroups));
     const score = (e: Exercise) =>
       (fromConditions.has(e.id) ? 2 : e.muscleGroups.some((g) => conditionGroups.has(g)) ? 1 : 0) + 1.5 * fresh(e);
-    const sorted = pool('prehab').sort((x, y) => score(y) - score(x));
+    const sorted = pool('prehab')
+      .filter((e) => !inDay(e))
+      .sort((x, y) => score(y) - score(x));
     // Siempre al menos 2 de su condición, aunque los haya hecho: rotan entre ellos (primero los que no hizo).
     const own = sorted.filter((e) => fromConditions.has(e.id)).sort((x, y) => fresh(y) - fresh(x));
     const kept = own.slice(0, PREHAB_OWN_MIN);
@@ -678,18 +776,22 @@ function generateDay(
   }
 
   if (b.cooldown.enabled) {
-    const available = new Set(pool('cooldown').map((e) => e.id));
+    const available = new Set(
+      pool('cooldown')
+        .filter((e) => !inDay(e))
+        .map((e) => e.id),
+    );
     // Estirar lo que se trabajó: fuerza y, en días de lesión, el prehab.
     const worked = [...main.map((m) => m.exercise), ...prehabChosen];
     const workedGroups = new Set(worked.flatMap((e) => e.muscleGroups));
     const linked = [...new Set(worked.flatMap((e) => e.cooldownStretchIds))].filter((id) => available.has(id));
     const byGroup = pool('cooldown')
-      .filter((e) => !linked.includes(e.id) && e.muscleGroups.some((g) => workedGroups.has(g)))
+      .filter((e) => available.has(e.id) && !linked.includes(e.id) && e.muscleGroups.some((g) => workedGroups.has(g)))
       .map((e) => e.id);
     // Si aun así no hay nada (p. ej. día solo de elongación), elongación general.
     const general = pool('cooldown')
       .map((e) => e.id)
-      .filter((id) => !linked.includes(id) && !byGroup.includes(id));
+      .filter((id) => available.has(id) && !linked.includes(id) && !byGroup.includes(id));
     // Lo ligado a lo trabajado primero, pero sin repetir lo de la semana pasada si hay otro que estire lo mismo.
     const byId = new Map(exercises.map((e) => [e.id, e]));
     const isFresh = (id: string) => fresh(byId.get(id)!) === 1;
@@ -983,18 +1085,19 @@ function applyProgression(
 // Rehace un solo día con reglas. Dentro del bloque conserva los ejercicios de Fuerza
 // (`lockedIds`), salvo que el dolor, el lugar o el equipamiento obliguen a cambiarlos.
 export function generateDayByRules(
-  cfg: DayConfig,
+  rawCfg: DayConfig,
   otherDays: DayPlan[],
   profile: LocalProfile,
   exercises: Exercise[],
   allHistory: WorkoutSession[] = [],
   seed = Date.now(),
   lockedIds: string[] = [],
-  weekDays: DayConfig[] = [cfg],
+  weekDays: DayConfig[] = [rawCfg],
   rotate = false,
   // Zonas que eligió la persona (opcional): este día se arma con ellas, sin fijos, y queda marcado.
   chosenGroups?: MuscleGroupId[],
 ): DayPlan {
+  const cfg = effectiveDay(rawCfg, profile.conditions.length > 0);
   const usedThisWeek = new Map<string, number>();
   for (const s of otherDays.flatMap((d) => d.blocks.filter((b) => b.type === 'main_strength').flatMap((b) => b.slots)))
     usedThisWeek.set(s.exerciseId, (usedThisWeek.get(s.exerciseId) ?? 0) + 1);
@@ -1030,7 +1133,8 @@ export function generateWeekByRules(
   const history = markDeload(allHistory, week.days);
   const cycle = cycleInfo(history, profile, week.days);
   const previousBlock = previousBlockExercises(history, cycle);
-  const days = week.days
+  const effective = week.days.map((d) => effectiveDay(d, profile.conditions.length > 0));
+  const days = effective
     .filter((d) => d.active)
     .map((d, i) =>
       generateDay(d, withoutPainful(profile, history), exercises, usedThisWeek, seed + i * 7919, {
@@ -1048,7 +1152,7 @@ export function generateWeekByRules(
     .map((d) =>
       applyProgression(
         d,
-        week.days.find((c) => c.day === d.day),
+        effective.find((c) => c.day === d.day),
         profile,
         exercises,
         history,

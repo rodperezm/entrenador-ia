@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Button } from '@/components/ui';
 import { EQUIPMENT, HEALTH_ALERTS, MEDICAL_CONDITIONS, PARK_EQUIPMENT } from '@/domain/catalog';
-import { dayChoiceLabel, dayChoiceOf, DAYS } from '@/domain/week';
+import { dayChoiceLabel, dayChoiceOf, DAYS, effectiveDay } from '@/domain/week';
 import { type EditStep, formatBirth, KB_EXPERIENCE, LEVELS } from '@/features/onboarding/steps';
 import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
@@ -85,7 +85,7 @@ export default function ProfileScreen() {
       step: 'week',
       title: 'Tu semana',
       lines: week.days.map((d) => {
-        const label = dayChoiceLabel(dayChoiceOf(d), hasConditions).toLowerCase();
+        const label = dayChoiceLabel(dayChoiceOf(effectiveDay(d, hasConditions)), hasConditions).toLowerCase();
         const short = DAYS.find((x) => x.id === d.day)?.short ?? d.day;
         return `${short}: ${label}${d.active ? ` · ${d.availableMinutes} min` : ''}`;
       }),
