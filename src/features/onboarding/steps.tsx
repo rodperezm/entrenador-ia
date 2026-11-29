@@ -543,7 +543,8 @@ export function WeekStep({ draft, update }: StepProps) {
   const mondayStart = new Date().getDay() === 1;
   const kindOf = (day: DayOfWeek) => dayKindOf(draft.weekChoices[day]);
   const strengthDays = DAYS.filter((d) => kindOf(d.id) === 'strength').map((d) => d.id);
-  const extraDays = DAYS.filter((d) => ['care', 'stretch'].includes(kindOf(d.id))).map((d) => d.id);
+  const careDays = DAYS.filter((d) => kindOf(d.id) === 'care').map((d) => d.id);
+  const stretchDays = DAYS.filter((d) => kindOf(d.id) === 'stretch').map((d) => d.id);
   const count = strengthDays.length;
   const today = DAYS[(new Date().getDay() + 6) % 7].id;
   const [startDay, setStartDay] = useState<DayOfWeek>(strengthDays[0] ?? today);
@@ -553,22 +554,26 @@ export function WeekStep({ draft, update }: StepProps) {
     strengthDays.length ? draft.weekMinutes[strengthDays[0]] : STRENGTH_MINUTES.initial,
     STRENGTH_MINUTES,
   );
-  const extraMinutes = clampTo(
-    extraDays.length ? draft.weekMinutes[extraDays[0]] : EXTRA_MINUTES.initial,
+  // Lesión (o Movilidad) y Elongación llevan cada una su tiempo: elongar suele tomar menos.
+  const careMinutes = clampTo(
+    careDays.length ? draft.weekMinutes[careDays[0]] : EXTRA_MINUTES.initial,
     EXTRA_MINUTES,
   );
+  const stretchMinutes = clampTo(
+    stretchDays.length ? draft.weekMinutes[stretchDays[0]] : EXTRA_MINUTES.initial,
+    EXTRA_MINUTES,
+  );
+  const currentMinutes = { strength: strengthMinutes, care: careMinutes, stretch: stretchMinutes };
 
   // Guarda la semana con los minutos de cada tipo de día. Un día de fuerza suave deja de serlo
   // si ya no junta Lesión con Fuerza.
-  const save = (choices: Draft['weekChoices'], minutes = { strength: strengthMinutes, extra: extraMinutes }) =>
+  const save = (choices: Draft['weekChoices'], minutes = currentMinutes) =>
     update({
       weekChoices: choices,
       weekMinutes: Object.fromEntries(
         DAYS.map((d) => {
           const kind = dayKindOf(choices[d.id]);
-          const value =
-            kind === 'strength' ? minutes.strength : kind === 'rest' ? draft.weekMinutes[d.id] : minutes.extra;
-          return [d.id, value];
+          return [d.id, kind === 'rest' ? draft.weekMinutes[d.id] : minutes[kind]];
         }),
       ) as Draft['weekMinutes'],
       gentleDays: draft.gentleDays.filter((g) => canBeGentle(choices[g])),
@@ -651,7 +656,7 @@ export function WeekStep({ draft, update }: StepProps) {
             max={STRENGTH_MINUTES.max}
             step={5}
             suffix="'"
-            onChange={(m) => save(draft.weekChoices, { strength: m, extra: extraMinutes })}
+            onChange={(m) => save(draft.weekChoices, { ...currentMinutes, strength: m })}
           />
         </View>
         <Text style={styles.hint}>Incluye calentar y elongar: siempre van con la Fuerza.</Text>
@@ -718,18 +723,26 @@ export function WeekStep({ draft, update }: StepProps) {
             </View>
           </View>
         ))}
-        {extraDays.length > 0 && (
-          <View style={styles.stepRow}>
-            <Text style={styles.stepLabel}>Minutos por día de apoyo</Text>
-            <Stepper
-              value={extraMinutes}
-              min={EXTRA_MINUTES.min}
-              max={EXTRA_MINUTES.max}
-              step={5}
-              suffix="'"
-              onChange={(m) => save(draft.weekChoices, { strength: strengthMinutes, extra: m })}
-            />
-          </View>
+        {(
+          [
+            ['care', careDays, careMinutes, `Minutos por día de ${careLabel}`],
+            ['stretch', stretchDays, stretchMinutes, 'Minutos por día de Elongación'],
+          ] as const
+        ).map(
+          ([kind, days, value, label]) =>
+            days.length > 0 && (
+              <View key={kind} style={styles.stepRow}>
+                <Text style={styles.stepLabel}>{label}</Text>
+                <Stepper
+                  value={value}
+                  min={EXTRA_MINUTES.min}
+                  max={EXTRA_MINUTES.max}
+                  step={5}
+                  suffix="'"
+                  onChange={(m) => save(draft.weekChoices, { ...currentMinutes, [kind]: m })}
+                />
+              </View>
+            ),
         )}
       </View>
 

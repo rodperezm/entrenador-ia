@@ -52,6 +52,26 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.22.0 · 29 de noviembre de 2026
+
+Los días de Lesión y de Elongación ya no comparten el tiempo.
+
+**Qué cambia para la persona**
+
+- En «Mi perfil» (y al crear el perfil), el contador «Minutos por día de apoyo» se separó en dos: «Minutos por día de Lesión» (o de Movilidad, si no hay lesiones) y «Minutos por día de Elongación». Cada uno aparece solo si hay días de ese tipo.
+- Así puedes, por ejemplo, darle 30 minutos a la lesión y 10 a elongar.
+
+**Qué cambia por dentro**
+
+- App: `WeekStep` en `src/features/onboarding/steps.tsx` lleva minutos por tipo de día (`strength`, `care`, `stretch`) en vez de uno compartido para los días de apoyo. Ambos contadores usan el mismo rango de antes (`EXTRA_MINUTES`, 10 a 40).
+- Sin cambios en la base de datos ni en la función de la IA.
+
+**Notas para quien siga el trabajo**
+
+- Cada día ya guardaba sus propios minutos (`availableMinutes`); lo único que los igualaba era el contador compartido de esta pantalla.
+- Cada contador parte desde los minutos del primer día de su tipo. Si no hay días de ese tipo, parte en 20.
+- Vuelta atrás: publicar la app desde `v1.21.0`. No deja nada a medias en los teléfonos.
+
 ### 1.21.0 · 26 de noviembre de 2026
 
 La IA que arma la semana, probada con 39 personas simuladas durante 8 semanas, y corregida con lo que se encontró.
