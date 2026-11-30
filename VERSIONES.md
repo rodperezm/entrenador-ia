@@ -52,6 +52,33 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.29.0 · 30 de noviembre de 2026
+
+Las explicaciones de la IA ya no inventan lo que hiciste: eso lo dice la app con tus registros.
+
+**Qué cambia para la persona**
+
+- Debajo de cada ejercicio, de la nota de la IA quedan solo las frases de técnica o propósito (por ejemplo «Baja en 3 s, sube rápido»). Se quitan las que hablan del pasado, de cambios («subimos», «una serie menos») o de cómo llegas.
+- En Fuerza, si no queda nota, la app pone lo que hiciste la última vez con tus datos reales: «La última vez: 2 × 10 · 12 kg, esfuerzo 7».
+- El resumen de la IA en Semana sale más corto: sin frases sobre el pasado, sin ejercicios que no están en tu semana y sin nombrar otra semana o ciclo que el real. Si no queda nada, no se muestra; la explicación que arma la app no cambia.
+
+**Qué cambia por dentro**
+
+- App: nuevo `src/domain/aiText.ts` con `withoutClaims` (filtra frase por frase con una lista de palabras del pasado y de cambios, sin tildes ni mayúsculas), `cleanSummary` y `lastTimeNote`.
+- `guardAiPlan` (`src/domain/aiGuard.ts`) limpia las notas de la IA al empezar, antes de poner las suyas (las de la guardia sí hablan de la última vez y son ciertas); al final pone `lastTimeNote` en la Fuerza sin nota y limpia el resumen.
+- `explainWeek` no repite «La última vez: …» en la lista de cambios, que ya muestra la dosis anterior.
+- Pruebas nuevas en `tests/aiText.test.ts` (224 en total).
+- La función de la IA, sus instrucciones y la base de datos no cambian. Las semanas por reglas no pasan por el filtro: sus textos los arma la app.
+
+**Notas para quien siga el trabajo**
+
+- Viene de la falla de explicaciones del banco (317 medias y 6 graves en «despues»; 212 en las corridas de deportes y control). La regla en `prompt.ts` («citar solo números del historial») no bastó.
+- Medido sobre 1.409 notas guardadas del banco: 600 quedan igual, 247 se recortan y 562 se quitan. De 86 resúmenes, unos 30 quedan vacíos.
+- El filtro es por palabras: puede dejar pasar una invención redactada de otra forma o quitar una frase cierta. Si una frase de técnica se pierde, revisar la lista `CLAIM`.
+- Idea pendiente: pedirle a la IA en `prompt.ts` que no escriba del pasado ahorraría tokens de salida, pero requiere publicar `generate-plan` (decisión de Rodrigo).
+- No se revisó con una respuesta real de la IA ni se volvió a correr el banco.
+- Vuelta atrás: publicar la app desde `v1.28.0`. No hay datos que deshacer; las semanas ya guardadas mantienen sus textos.
+
 ### 1.28.0 · 30 de noviembre de 2026
 
 Si la semana pasada llegaste con dolor en una zona, la semana nueva no la carga en Fuerza.

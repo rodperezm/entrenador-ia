@@ -1,3 +1,4 @@
+import { cleanSummary, lastTimeNote, withoutClaims } from './aiText';
 import { equipmentAt, MEDICAL_CONDITIONS } from './catalog';
 import { techniqueFirst } from './experience';
 import { type CycleInfo, cycleInfo, markDeload } from './cycle';
@@ -323,8 +324,17 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
   let restored = false;
   const zones = weekFocus(days);
   let rezoned = false;
+  // De las notas de la IA solo quedan la técnica y el propósito: lo que dice del pasado lo pone la app
+  // con los datos reales (ver aiText.ts).
+  const aiDays = plan.days.map((d) => ({
+    ...d,
+    blocks: d.blocks.map((b) => ({
+      ...b,
+      slots: b.slots.map((s) => ({ ...s, rationale: withoutClaims(s.rationale) })),
+    })),
+  }));
   const withStep = ensureLadderStep(
-    plan.days.filter((d) => !days.some((c) => c.day === d.day && isMobilityDay(c))),
+    aiDays.filter((d) => !days.some((c) => c.day === d.day && isMobilityDay(c))),
     input,
     cycle,
   );
@@ -420,7 +430,9 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
             ...b,
             slots: b.slots.map((s) => {
               const e = exercises.find((x) => x.id === s.exerciseId);
-              return e ? holdVolume(s, e, history) : s;
+              if (!e) return s;
+              const held = holdVolume(s, e, history);
+              return held.rationale ? held : { ...held, rationale: lastTimeNote(e, history) };
             }),
           }
         : b,
@@ -432,5 +444,13 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
     .map((cfg) => generateDayByRules(cfg, guarded, profile, exercises, history, 1, [], days, !!input.rotate));
   const order = (d: DayPlan) => DAYS.findIndex((x) => x.id === d.day);
   const all = [...guarded, ...mobilityDays].sort((a, b) => order(a) - order(b));
-  return { ...plan, days: all, summary: restored ? FIXED_KEPT_SUMMARY : rezoned ? REZONED_SUMMARY : plan.summary };
+  return {
+    ...plan,
+    days: all,
+    summary: restored
+      ? FIXED_KEPT_SUMMARY
+      : rezoned
+        ? REZONED_SUMMARY
+        : cleanSummary(plan.summary, all, exercises, cycle),
+  };
 }

@@ -197,7 +197,8 @@ export function explainWeek(input: {
       name: e.name.es,
       before,
       now,
-      note: s.rationale,
+      // «La última vez: …» repetiría lo que ya muestra «antes»: aquí no va.
+      note: s.rationale?.startsWith('La última vez:') ? null : s.rationale,
       tag: anchor ? 'anchor' : !last ? 'new' : fresh.includes(s.exerciseId) ? 'back' : null,
       sinceStart: start,
     });
