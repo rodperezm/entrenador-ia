@@ -1,4 +1,5 @@
 import { WEAK_SIDE_LABEL, weakSideCue } from './balance';
+import { clockNow } from './clock';
 import { effortKind } from './effort';
 import { weightsFor } from './filter';
 import { evenAlternatingReps } from './sides';
@@ -310,5 +311,74 @@ export function progressSlot(
     rationale: easy
       ? 'Mantenemos la carga para completar todas las series.'
       : 'Mantenemos la carga: la última vez fue exigente.',
+  };
+}
+
+// Vuelve tras dos semanas o más sin entrenar.
+const PAUSE_DAYS = 14;
+const DAY_MS = 24 * 3600 * 1000;
+export function backFromPause(history: WorkoutSession[], now = clockNow()) {
+  const times = history.map((s) => Date.parse(s.finishedAt)).filter(Number.isFinite);
+  return times.length > 0 && now - Math.max(...times) >= PAUSE_DAYS * DAY_MS;
+}
+
+// Por qué no sube el volumen de un ejercicio, o null si puede subir.
+function holdReason(e: Exercise, history: WorkoutSession[], logs: SetLog[], session: WorkoutSession) {
+  const pain = Math.max(...logs.map(painOf));
+  if (pain >= 2) return 'marcaste dolor';
+  if (pain === 1) return 'marcaste una molestia';
+  if (wasTooHard(e.id, history)) return 'te costó demasiado';
+  if (session.feeling === 'too_much') return 'te pareció mucho';
+  if (session.feeling === 'tight') return 'terminaste con lo justo';
+  if (session.modified?.includes(e.id)) return 'lo hiciste modificado';
+  if (logs.some((l) => l.weakSide === 'left' || l.weakSide === 'right')) return 'un lado te costó más';
+  return null;
+}
+
+// Cuando la última vez le fue mal en un ejercicio (no lo completó, esfuerzo 9,5 o más, «Fue mucho»,
+// «Con lo justo», lo hizo modificado, un lado le costó más o marcó dolor), su volumen no sube: como
+// máximo las series que hizo esa vez, y una menos si dijo «Fue mucho» las dos últimas veces (nunca
+// bajo 2). Tras una pausa de dos semanas o más tampoco suben las repeticiones, el tiempo ni el peso.
+// Va al final, después de repartir los minutos: el ajuste al tiempo suma series para llenarlo y,
+// sin esto, se las devolvería a quien acaba de decir que no pudo.
+export function holdVolume(slot: ExerciseSlot, e: Exercise, history: WorkoutSession[], now = clockNow()): ExerciseSlot {
+  const last = lastSessionOf(e.id, history);
+  if (!last || effortKind(e) === 'none') return slot;
+  const logs = last.logs.filter((l) => !l.format);
+  if (!logs.length) return slot;
+  const paused = backFromPause(history, now);
+  const reason = holdReason(e, history, last.logs, last.session);
+  if (!paused && !reason) return slot;
+
+  const done = logs.length;
+  const fewer = reason === 'te pareció mucho' && tooMuchTwice(history);
+  const maxSets = fewer ? Math.max(Math.min(done, 2), done - 1) : done;
+  const out = { ...slot, sets: Math.min(slot.sets, maxSets) };
+  if (paused) {
+    const lastReps = logs[0].targetReps;
+    const lastSec = Math.max(...logs.map((l) => l.durationSec ?? 0)) || null;
+    const lastWeight = logs.find((l) => l.weightKg != null)?.weightKg ?? null;
+    if (out.reps != null && lastReps != null) out.reps = Math.min(out.reps, lastReps);
+    if (out.durationSec != null && lastSec != null) out.durationSec = Math.min(out.durationSec, lastSec);
+    if (out.weightKg != null && lastWeight != null) out.weightKg = Math.min(out.weightKg, lastWeight);
+  }
+  const changed =
+    out.sets !== slot.sets ||
+    out.reps !== slot.reps ||
+    out.durationSec !== slot.durationSec ||
+    out.weightKg !== slot.weightKg;
+  if (!changed) return slot;
+  // Si ya explica el dolor o la molestia (y, si es fuerte, que consulte), esa explicación se queda.
+  const painExplained = reason?.startsWith('marcaste') && /dolor|molestia/.test(slot.rationale ?? '');
+  return {
+    ...out,
+    rationale:
+      painExplained && !paused
+        ? slot.rationale
+        : paused
+          ? 'Vuelves después de una pausa: retomamos con lo de tu última vez, sin subir.'
+          : fewer
+            ? 'Una serie menos: las dos últimas veces te pareció mucho.'
+            : `Sin subir series: la última vez ${reason}.`,
   };
 }

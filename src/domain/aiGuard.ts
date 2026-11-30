@@ -11,7 +11,15 @@ import {
   pickWeight,
   prescribe,
 } from './generator';
-import { BIG_JUMP, effortBlocksRaise, feltTooMuch, progressSlot, wasTooHard } from './progression';
+import {
+  backFromPause,
+  BIG_JUMP,
+  effortBlocksRaise,
+  feltTooMuch,
+  holdVolume,
+  progressSlot,
+  wasTooHard,
+} from './progression';
 import { BASE_STEPS, LADDER } from './ladder';
 import { dayIntensity, MIN_REST_SEC, offZone, POWER_REPS_MAX, slotRole, sortByRole, weekFocus } from './strength';
 import { fitPart, withMinCount } from './timeBudget';
@@ -112,7 +120,11 @@ function limitLoad(proposed: ExerciseSlot, input: GuardInput): ExerciseSlot {
   }
   if (!noRaise) {
     if (week !== 3 || slot.weightKg <= last * BIG_JUMP) return slot;
-    return { ...slot, weightKg: last, rationale: 'Semana de máxima intensidad: misma pesa; el salto a la siguiente es grande.' };
+    return {
+      ...slot,
+      weightKg: last,
+      rationale: 'Semana de máxima intensidad: misma pesa; el salto a la siguiente es grande.',
+    };
   }
   return {
     ...slot,
@@ -152,7 +164,9 @@ function ensureHingeDrill(blocks: PlannedBlock[], cfg: DayConfig, input: GuardIn
   const hinged = main.some((s) => byId.get(s.exerciseId)?.movementPattern === 'hinge') || cycle.stage === 1;
   if (!hinged || warmup.slots.some((s) => byId.get(s.exerciseId)?.tags.includes('hinge_drill'))) return blocks;
   const dayProfile = { ...input.profile, equipment: equipmentAt(cfg.location, input.profile) };
-  const drill = filterExercisesForUser(input.exercises, dayProfile, 'warmup').find((e) => e.tags.includes('hinge_drill'));
+  const drill = filterExercisesForUser(input.exercises, dayProfile, 'warmup').find((e) =>
+    e.tags.includes('hinge_drill'),
+  );
   if (!drill) return blocks;
   const slots = [prescribe(drill, input.profile, null), ...warmup.slots.slice(0, -1)];
   return blocks.map((b) => (b === warmup ? { ...b, slots } : b));
@@ -305,6 +319,7 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
   const input = { ...rawInput, days: effective, history: markDeload(rawInput.history, rawInput.days) };
   const { days, profile, exercises, history, lockedByDay } = input;
   const cycle = cycleInfo(history, profile, days);
+  const recovering = history[0]?.feeling === 'too_much' || backFromPause(history);
   let restored = false;
   const zones = weekFocus(days);
   let rezoned = false;
@@ -353,7 +368,9 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
       // La elongación no carga: no se revisa.
       const breaks = (b: PlannedBlock) =>
         b.type !== 'cooldown' &&
-        b.slots.some((s) => exercises.find((e) => e.id === s.exerciseId)?.restrictionFlags.some((f) => fromSport.includes(f)));
+        b.slots.some((s) =>
+          exercises.find((e) => e.id === s.exerciseId)?.restrictionFlags.some((f) => fromSport.includes(f)),
+        );
       if (blocks.some(breaks)) {
         const rules = byRules();
         blocks = blocks.map((b) => (breaks(b) ? (rules.blocks.find((r) => r.type === b.type) ?? b) : b));
@@ -369,7 +386,10 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
       return b.type === 'main_strength' ? { ...b, slots: slots.map((s) => limitLoad(s, input)) } : { ...b, slots };
     });
     // Al final, cada parte se ajusta a sus minutos como en las reglas: series y, si sobra, ejercicios.
-    const intensity = cycle.preparation ? 'light' : dayIntensity(days, day.day, profile.level);
+    // Tras «Fue mucho» en la última sesión o una pausa, un día intenso pasa a moderado: no suma
+    // ejercicios aunque sobre tiempo y su tope de series baja en uno.
+    const planned = cycle.preparation ? 'light' : dayIntensity(days, day.day, profile.level);
+    const intensity = planned === 'intense' && recovering ? 'moderate' : planned;
     // Como en las reglas: un estiramiento por cada músculo clave de la Fuerza (o de la Lesión), aunque los minutos dieran menos.
     const slotsEx = (type: BlockType) =>
       (blocks.find((b) => b.type === type)?.slots ?? []).flatMap(
@@ -393,6 +413,18 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
         ),
       };
     });
+    // Y lo que le fue mal la última vez no sube de volumen, aunque sobren minutos (ver holdVolume).
+    blocks = blocks.map((b) =>
+      b.type === 'main_strength'
+        ? {
+            ...b,
+            slots: b.slots.map((s) => {
+              const e = exercises.find((x) => x.id === s.exerciseId);
+              return e ? holdVolume(s, e, history) : s;
+            }),
+          }
+        : b,
+    );
     return { ...day, blocks };
   });
   const mobilityDays = days

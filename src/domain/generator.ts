@@ -19,7 +19,7 @@ import type {
   WorkoutSession,
 } from './schema';
 import { painOf } from './schema';
-import { BIG_JUMP, feltTooMuch, progressSlot, wasTooHard } from './progression';
+import { BIG_JUMP, feltTooMuch, holdVolume, progressSlot, wasTooHard } from './progression';
 import {
   anchorIds,
   dayIntensity,
@@ -401,7 +401,9 @@ function pickMain(pool: Exercise[], groups: MuscleGroupId[], count: number, prof
       if (!exercise) continue;
       const role = slotRole(exercise, cycle.stage) ?? 'B';
       const free = (p: (typeof picked)[number]) => !locked.has(p.exercise.id) && !current.has(p.exercise.id);
-      let at = picked.findIndex((p) => free(p) && p.role === role && patternFamily(p.exercise) === patternFamily(exercise));
+      let at = picked.findIndex(
+        (p) => free(p) && p.role === role && patternFamily(p.exercise) === patternFamily(exercise),
+      );
       if (at < 0) at = picked.findIndex((p) => free(p) && p.role === role);
       if (at < 0 && picked.length >= count) {
         for (let i = picked.length - 1; i >= 0 && at < 0; i--) if (free(picked[i]) && picked[i].role !== 'A') at = i;
@@ -1116,6 +1118,12 @@ function applyProgression(
       }))
       .map((b) =>
         b.type === 'main_strength' && cfg ? { ...b, slots: capMainTime(b.slots, cfg, profile.level, cycle) } : b,
+      )
+      // Si la última vez le fue mal o vuelve de una pausa, el volumen no sube (ver holdVolume).
+      .map((b) =>
+        b.type === 'main_strength'
+          ? { ...b, slots: b.slots.map((s) => holdVolume(s, byId.get(s.exerciseId)!, history)) }
+          : b,
       ),
   };
 }

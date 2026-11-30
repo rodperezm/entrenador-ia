@@ -52,6 +52,34 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.27.0 · 30 de noviembre de 2026
+
+Si a la persona le costó un ejercicio, la semana siguiente ese ejercicio no sube de volumen.
+
+**Qué cambia para la persona**
+
+- En Fuerza, si la última vez un ejercicio no se completó, tuvo esfuerzo 9,5 o más, la sesión terminó con «Fue mucho» o «Con lo justo», se hizo modificado, un lado costó más o hubo dolor, la semana siguiente ese ejercicio trae como máximo las series que se hicieron esa vez.
+- Si dijo «Fue mucho» las dos últimas veces, va una serie menos (nunca menos de 2, salvo que haya hecho menos).
+- Tras dos semanas o más sin entrenar, se retoma con lo de la última vez: tampoco suben las repeticiones, el tiempo ni el peso.
+- Si la última sesión fue «Fue mucho» o se vuelve de una pausa, un día de Fuerza intenso no suma ejercicios aunque sobre tiempo.
+- La explicación del ejercicio dice el motivo real, por ejemplo «Sin subir series: la última vez te costó demasiado».
+- A veces la Fuerza puede quedar un poco más corta que los minutos elegidos: se prefiere eso a subirle la carga a quien dijo que no pudo.
+
+**Qué cambia por dentro**
+
+- App: `holdVolume` y `backFromPause` en `src/domain/progression.ts`. Se aplican al final, después del ajuste a los minutos, tanto a lo que entrega la IA (`guardAiPlan`, `src/domain/aiGuard.ts`) como a la semana por reglas (`applyProgression`, `src/domain/generator.ts`).
+- En la guardia de la IA, con «Fue mucho» en la última sesión o una pausa, el día intenso se ajusta a los minutos como moderado (no suma ejercicios y su tope de series baja en uno).
+- Pruebas nuevas en `tests/holdVolume.test.ts` (217 en total). Una reproduce el caso del banco: sin la regla, la IA dejaba 3 series tras esfuerzo 10 con 2; con la regla quedan 2.
+- La función de la IA y la base de datos no cambian.
+
+**Notas para quien siga el trabajo**
+
+- Viene de la falla J2 del banco de pruebas (16 graves: p07 hombre de 70, c03 siempre «fue mucho», c09 vuelve tras una pausa). Rodrigo pidió no subir la carga cuando a la persona le fue mal.
+- Antes, la guardia limitaba peso y repeticiones pero no las series, y `fitPart` suma series para llenar los minutos. Por eso `holdVolume` va después de `fitPart`: si va antes, el ajuste al tiempo las devuelve.
+- Las series «de la última vez» son las registradas sin formato (no HIIT ni AMRAP). Si la explicación ya hablaba de dolor o molestia, se conserva.
+- No se volvió a correr el banco. Una corrida con p07, c03 y c09 costaría unos 3 USD (van 68,97 de 80).
+- Vuelta atrás: publicar la app desde `v1.26.0`. No hay datos que deshacer.
+
 ### 1.26.0 · 30 de noviembre de 2026
 
 Quien parte de cero y tiene más de 65 años entrena sin ejercicios con impulso (swing, clean, snatch y similares).
