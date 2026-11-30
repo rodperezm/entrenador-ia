@@ -13,7 +13,7 @@ const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
 
 // Frases que afirman algo del pasado, de un cambio o de cómo llega la persona.
 const CLAIM =
-  /\b(ultima vez|la vez anterior|vez pasada|semana pasada|semana anterior|(lunes|martes|miercoles|jueves|viernes|sabado|domingo) pasado|hiciste|completaste|lograste|marcaste|reportaste|registraste|anotaste|mantenemos|mantienes|mantengo|mantiene|repetimos|repites|subimos|sumamos|bajamos|quitamos|agregamos|una serie (mas|menos)|la mitad|igual que antes|como antes|te costo|te quedo|te parecio|llegas|vienes|te sientes|confirm(ar|as|es|a|e)? tu tecnica)\b/;
+  /\b(ultima vez|la vez anterior|vez pasada|semana pasada|semana anterior|(lunes|martes|miercoles|jueves|viernes|sabado|domingo) pasado|hiciste|completaste|lograste|marcaste|reportaste|registraste|anotaste|mantenemos|mantienes|mantengo|mantiene|repetimos|repites|subimos|sumamos|bajamos|quitamos|agregamos|una serie (mas|menos)|la mitad|que antes|mismo peso|te costo|te quedo|te parecio|llegas|vienes|te sientes|confirm(ar|as|es|a|e)? tu tecnica)\b/;
 
 const sentences = (t: string) =>
   t

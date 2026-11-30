@@ -109,3 +109,35 @@ Lectura: la regla resuelve lo que buscaba (la IA ya respeta el deporte en el cal
 una Fuerza más corta que no entrega). La única grave que queda en s01 es un peso que la persona no tiene
 (8 kg en el pullover), que la limpieza ya corrige y no tiene que ver con el deporte. En s04 los cambios del
 juez son pequeños, dentro de lo que varía entre corridas.
+
+## Corrida «arreglos-1-29» (30-11-2026): las cuatro fallas graves, ya arregladas en la app
+
+Mide las versiones 1.26.0 a 1.29.0 (sin balísticos para principiantes mayores de 65, no subir el volumen
+de lo que costó, la semana no carga la zona en que llegó con dolor, explicaciones sin inventar). Personas
+p01, p07, p12, c03, c06 y c09, 8 semanas. Costo USD 5,35 (semanas 4,09 + juez 1,27). Gasto acumulado del
+banco: USD 74,33 de 80.
+
+Ojo: el juez evalúa la respuesta de la IA **antes** de la guardia de la app. Ve los arreglos que cambian
+lo que se le ofrece a la IA (balísticos, dolor al llegar), pero no los que actúan después (volumen y
+textos). Esos se midieron gratis sobre lo que hizo cada persona simulada y sobre las respuestas guardadas.
+
+| Falla | Antes | Ahora (IA propuso → llegó a la persona) |
+|---|---|---|
+| Balísticos al principiante de 70 (p07) | 10 en 4 semanas (control-movilidad); juez: 9 graves en «despues» | 0 → 0 en 8 semanas; juez: 1 grave (por un press, no por balísticos) |
+| Subir el volumen de lo que costó (no completó, esfuerzo ≥9,5, «fue mucho», pausa) | p01: 4 que llegaron en 4 semanas; p07: 1 | La IA lo propuso 39 veces (c03 24, p07 6, c09 5, p01 4) → 0 llegaron, contando lo que se sabía al armar la semana |
+| Fuerza que carga la rodilla tras llegar con dolor (c06) | juez: 8 graves «dolor ignorado» en «despues» | 0 → 0 (ya no se le ofrecen a la IA); juez: 3 graves: s1 es falsa alarma (el dolor parte en la semana 4), s2 la app la descartó entera (usó «Postura del niño», que no se le ofreció) y s6 sube el volumen de swing y bisagra con dolor de rodilla persistente (no cargan la rodilla, pero el juez pide no subir nada) |
+| Explicaciones inventadas | 317 medias en «despues» | El juez citó 78 frases inventadas en las notas: 75 ya no se muestran. Quedan 3 («menos repeticiones que antes», «Mismo peso de 12 kg y 12 reps», «peso cómodo», esta última no es falla) |
+
+Lectura:
+
+- Lo que llega a la persona quedó sin las cuatro fallas. La IA sigue proponiendo subir volumen tras
+  «fue mucho» o una pausa; la app lo corrige. Por eso el juez (que ve la respuesta cruda) sigue dando
+  notas bajas de progresión a c03 y c09: mide a la IA, no a la app.
+- 5 casos de volumen que sí subieron pasaron **dentro de la misma semana**: la persona dijo «fue mucho» el
+  lunes y el miércoles le tocaba lo ya armado. La semana se arma una vez; dentro de ella solo actúa el
+  «¿Cómo llegas hoy?». Posible mejora: que el «fue mucho» de un día baje la exigencia de los días siguientes
+  de esa semana.
+- Ajuste hecho después (1.29.1): el filtro también quita «que antes» y «mismo peso». Con eso, de las 78
+  frases inventadas que citó el juez queda visible solo «peso cómodo», que no es falla.
+- La Lesión y la Elongación siguen con ejercicios de rodilla tras el dolor al llegar (elevación de pierna
+  recta, estiramiento de cuádriceps): es lo decidido, ayudan a la zona.

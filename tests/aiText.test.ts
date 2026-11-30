@@ -21,6 +21,10 @@ test('se quitan las frases sobre el pasado, los cambios o cómo llega la persona
   assert.equal(withoutClaims('Día moderado: UNA SERIE MENOS con 12 kg.'), null);
   assert.equal(withoutClaims('Llegas con energía: aprovecha.'), null);
   assert.equal(withoutClaims('La semana pasada te costó. Espalda neutra.'), 'Espalda neutra.');
+  // Dos que el banco encontró después (corrida «arreglos-1-29»).
+  assert.equal(withoutClaims('Tirón con 16 kg, menos repeticiones que antes; baja en 3 s, sube rápido.'), null);
+  assert.equal(withoutClaims('Mismo peso de 12 kg y 12 reps, pero baja en 3 s.'), null);
+  assert.equal(withoutClaims('Igual que antes: espalda neutra.'), null);
   // Técnica y propósito se quedan.
   for (const t of [
     'Activa el glúteo medio, que estabiliza la rodilla.',

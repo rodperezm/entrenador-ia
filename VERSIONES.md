@@ -52,6 +52,27 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.29.1 · 30 de noviembre de 2026
+
+Arreglo: el filtro de los textos de la IA también quita dos frases que inventaban el pasado.
+
+**Qué cambia para la persona**
+
+- Debajo de los ejercicios ya no aparecen frases como «Mismo peso de 12 kg y 12 reps» o «menos repeticiones que antes», que comparaban con datos que no eran los tuyos. Lo de la última vez lo sigue diciendo la app con tus registros.
+
+**Qué cambia por dentro**
+
+- App: `src/domain/aiText.ts` suma «que antes» y «mismo peso» a la lista `CLAIM` (reemplazan a «igual que antes» y «como antes», que ya quedan cubiertas). Tres casos nuevos en `tests/aiText.test.ts` (224 pruebas en total).
+- Resultados del banco: corrida «arreglos-1-29» (`tools/banco/corridas/arreglos-1-29/`) y su lectura en `docs/banco-resultados.md`.
+- La función de la IA y la base de datos no cambian.
+
+**Notas para quien siga el trabajo**
+
+- La corrida «arreglos-1-29» (6 personas, 8 semanas, USD 5,35; banco en 74,33 de 80) confirmó las versiones 1.26.0 a 1.29.0. A la persona no le llegaron balísticos (p07), subidas de volumen tras algo que costó (la IA lo propuso 39 veces) ni Fuerza que cargue la rodilla tras llegar con dolor. De 78 frases inventadas que citó el juez, con este ajuste queda visible solo «peso cómodo», que no es falla.
+- El juez evalúa la respuesta de la IA antes de la guardia: no ve los arreglos de volumen ni de textos. Para medirlos hay que mirar las sesiones simuladas (lo que hizo la persona).
+- Idea abierta: un «fue mucho» a mitad de semana no cambia los días siguientes de esa semana (5 casos en el banco). Solo actúa el «¿Cómo llegas hoy?».
+- Vuelta atrás: publicar la app desde `v1.29.0`.
+
 ### 1.29.0 · 30 de noviembre de 2026
 
 Las explicaciones de la IA ya no inventan lo que hiciste: eso lo dice la app con tus registros.
