@@ -1,3 +1,4 @@
+import { clockDate } from './clock';
 import { RESTRICTION_FLAGS, type RestrictionFlagId } from './catalog';
 import type { DayConfig, DayOfWeek } from './schema';
 
@@ -52,21 +53,21 @@ const DAY_ORDER: DayOfWeek[] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun']
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Lunes (AAAA-MM-DD) de la semana de `now`.
-export const sportWeekKey = (now = new Date()) =>
+export const sportWeekKey = (now = clockDate()) =>
   iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7)));
 
 // El deporte del día, si va esta semana: los que se repiten van siempre; los puntuales, solo su semana.
-export function activeSport(cfg: DayConfig | undefined, now = new Date()): Sport | null {
+export function activeSport(cfg: DayConfig | undefined, now = clockDate()): Sport | null {
   const s = cfg?.sport;
   if (!s) return null;
   return s.repeat || s.week === sportWeekKey(now) ? s : null;
 }
 
 // Un deporte nuevo, con sus campos en el orden del esquema (la huella del día depende del orden).
-export function newSport(id: string, now = new Date()): Sport {
+export function newSport(id: string, now = clockDate()): Sport {
   return { id, minutes: 60, intensity: 'normal', timing: 'apart', repeat: false, week: sportWeekKey(now) };
 }
-export function withSport(s: Sport, patch: Partial<Sport>, now = new Date()): Sport {
+export function withSport(s: Sport, patch: Partial<Sport>, now = clockDate()): Sport {
   const next = { ...s, ...patch };
   return {
     id: next.id,
@@ -93,7 +94,7 @@ const loadsLegs = (s: Sport | null) =>
 
 // ¿Este día de Fuerza debe ir sin piernas? El mismo día de un deporte de piernas, el día antes (para
 // llegar entero) y el día después de uno intenso.
-export function avoidsLegs(days: DayConfig[], day: DayOfWeek, now = new Date()): boolean {
+export function avoidsLegs(days: DayConfig[], day: DayOfWeek, now = clockDate()): boolean {
   const cfg = days.find((d) => d.day === day);
   const next = neighbor(days, day, 1, now);
   const prev = neighbor(days, day, -1, now);
@@ -111,7 +112,7 @@ const LOAD_FLAGS: Record<SportLoad, RestrictionFlagId[]> = {
   grip: [],
   rotation: ['spinal_rotation_loaded'],
 };
-export function sportFlags(cfg: DayConfig | undefined, now = new Date()): RestrictionFlagId[] {
+export function sportFlags(cfg: DayConfig | undefined, now = clockDate()): RestrictionFlagId[] {
   const s = activeSport(cfg, now);
   if (!s || s.intensity === 'easy' || s.timing === 'apart' || !cfg?.blocks.main.enabled) return [];
   const flags = sportLoads(s).flatMap((l) => LOAD_FLAGS[l]);
@@ -119,13 +120,13 @@ export function sportFlags(cfg: DayConfig | undefined, now = new Date()): Restri
 }
 
 // Deporte de agarre el mismo día, no separado por horas: sin remate de brazos (antebrazo descansado).
-export function sportGripDay(cfg: DayConfig | undefined, now = new Date()): boolean {
+export function sportGripDay(cfg: DayConfig | undefined, now = clockDate()): boolean {
   const s = activeSport(cfg, now);
   return !!s && s.intensity !== 'easy' && s.timing !== 'apart' && !!cfg?.blocks.main.enabled && sportLoads(s).includes('grip');
 }
 
 // Tope de exigencia de la Fuerza del mismo día.
-export function sportIntensityCap(cfg: DayConfig | undefined, now = new Date()): 'moderate' | 'light' | null {
+export function sportIntensityCap(cfg: DayConfig | undefined, now = clockDate()): 'moderate' | 'light' | null {
   const s = activeSport(cfg, now);
   if (!s || s.intensity === 'easy' || !cfg?.blocks.main.enabled) return null;
   if (s.timing === 'apart') return s.intensity === 'hard' ? 'moderate' : null;
@@ -136,7 +137,7 @@ export const sportLabel = (s: Sport) =>
   `${sportName(s)} · ${s.minutes} min · ${SPORT_INTENSITY_LABELS[s.intensity]}`;
 
 // En palabras, para la persona y para la IA: qué deporte hay y cómo cambia la Fuerza de este día.
-export function sportGuide(days: DayConfig[], day: DayOfWeek, now = new Date()): string | null {
+export function sportGuide(days: DayConfig[], day: DayOfWeek, now = clockDate()): string | null {
   const cfg = days.find((d) => d.day === day);
   const s = activeSport(cfg, now);
   const next = neighbor(days, day, 1, now);

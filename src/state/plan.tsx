@@ -1,6 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { type DayConfig, type DayOfWeek, PlannedByWeek, StoredWeekPlan, WeekConfig } from '@/domain/schema';
+import { AppState } from 'react-native';
+import {
+  type DayConfig,
+  type DayOfWeek,
+  PlannedByWeek,
+  StoredWeekPlan,
+  type UpcomingWeekPlan,
+  WeekConfig,
+} from '@/domain/schema';
+import { keepUpcoming, promoteUpcoming, withUpcoming } from '@/domain/upcoming';
 import { plannedThisWeek, setPlannedHistory, weekKey } from '@/domain/cycle';
 import { withEvenAlternating } from '@/domain/sides';
 import { backupBeforeOverwrite, loadSafely, parseWhole } from '@/lib/safeStore';
@@ -34,6 +43,8 @@ type PlanState = {
   /** Aplica las partes elegidas a cada día; los días que ya las tienen no se tocan. */
   applyDayChoices: (choices: Partial<Record<DayOfWeek, DayChoice>>) => void;
   savePlan: (p: StoredWeekPlan) => Promise<void>;
+  /** Guarda la semana siguiente (armada el domingo en la noche) sin tocar la vigente. */
+  saveUpcoming: (p: UpcomingWeekPlan) => Promise<void>;
   /** Vuelve a la semana inicial y borra la rutina guardada. */
   resetPlan: () => Promise<void>;
   /** Trae la semana y la rutina de la nube, con la fecha que tenían allá. */
@@ -59,6 +70,10 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     weekRef.current = week;
   }, [week]);
+  const planRef = useRef(plan);
+  useEffect(() => {
+    planRef.current = plan;
+  }, [plan]);
   // Claves cuya carga no dejó copia de lo que había: antes de escribirlas se reintenta la copia.
   const unsafe = useRef(new Set<string>());
 
@@ -113,11 +128,15 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       }
       mergePlanned(planRes.value?.plannedByWeek);
       setWeekUpdatedAt(weekAt);
-      setPlanUpdatedAt(planAt);
       if (!weekRes.safe) unsafe.current.add(WEEK_KEY);
       if (!planRes.safe) unsafe.current.add(PLAN_KEY);
       const w = weekRes.value;
-      const p = planRes.value;
+      // La semana armada el domingo pasa a ser la vigente cuando llega su lunes.
+      const p = promoteUpcoming(planRes.value);
+      if (p && p !== planRes.value) {
+        void write(PLAN_KEY, p).catch(() => {});
+        stamp(PLAN_AT_KEY, setPlanUpdatedAt, new Date().toISOString());
+      } else setPlanUpdatedAt(planAt);
       loaded.current = true;
       if (w) {
         const fixed = { days: w.days.map(normalizeDay) };
@@ -129,7 +148,26 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       setPlan(p && withEvenAlternating(p)); // la semana ya armada también
       setLoading(false);
     });
-  }, [mergePlanned, saveWeek]);
+  }, [mergePlanned, saveWeek, stamp, write]);
+
+  // Con la app abierta al pasar la medianoche del domingo, o al volver a ella el lunes.
+  useEffect(() => {
+    const check = () => {
+      const current = planRef.current;
+      const next = promoteUpcoming(current);
+      if (!loaded.current || !next || next === current) return;
+      planRef.current = next;
+      setPlan(next);
+      void write(PLAN_KEY, next).catch(() => {});
+      stamp(PLAN_AT_KEY, setPlanUpdatedAt, new Date().toISOString());
+    };
+    const timer = setInterval(check, 60_000);
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [stamp, write]);
 
   const updateDay = useCallback(
     (day: DayOfWeek, patch: (d: DayConfig) => DayConfig) => {
@@ -179,8 +217,25 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       plannedRef.current = { ...plannedRef.current, [weekKey()]: plannedThisWeek(weekRef.current.days) };
       setPlannedHistory(plannedRef.current);
       AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(plannedRef.current)).catch(() => {});
-      const p = { ...withEvenAlternating(raw), plannedByWeek: plannedRef.current };
+      // La semana siguiente que espera (armada el domingo) no se pierde al cambiar la vigente.
+      const { upcoming: _upcoming, ...current } = withEvenAlternating(raw);
+      const p = { ...current, plannedByWeek: plannedRef.current, ...keepUpcoming(planRef.current) };
       await write(PLAN_KEY, p);
+      planRef.current = p;
+      setPlan(p);
+      stamp(PLAN_AT_KEY, setPlanUpdatedAt, new Date().toISOString());
+    },
+    [stamp, write],
+  );
+
+  const saveUpcoming = useCallback(
+    async (raw: UpcomingWeekPlan) => {
+      plannedRef.current = { ...plannedRef.current, [raw.forWeek]: plannedThisWeek(weekRef.current.days) };
+      setPlannedHistory(plannedRef.current);
+      AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(plannedRef.current)).catch(() => {});
+      const p = { ...withUpcoming(planRef.current, withEvenAlternating(raw)), plannedByWeek: plannedRef.current };
+      await write(PLAN_KEY, p);
+      planRef.current = p;
       setPlan(p);
       stamp(PLAN_AT_KEY, setPlanUpdatedAt, new Date().toISOString());
     },
@@ -207,9 +262,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       }
       if (p) {
         mergePlanned(p.plannedByWeek);
-        await write(PLAN_KEY, p);
-        setPlan(p);
-        stamp(PLAN_AT_KEY, setPlanUpdatedAt, at.plan ?? null);
+        // Si en la nube quedó una semana armada el domingo y ya llegó su lunes, pasa a ser la vigente.
+        const current = promoteUpcoming(p) ?? p;
+        await write(PLAN_KEY, current);
+        planRef.current = current;
+        setPlan(current);
+        stamp(PLAN_AT_KEY, setPlanUpdatedAt, current === p ? (at.plan ?? null) : new Date().toISOString());
       }
     },
     [mergePlanned, stamp, write],
@@ -227,6 +285,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
         updateAllDays,
         applyDayChoices,
         savePlan,
+        saveUpcoming,
         resetPlan,
         importPlan,
       }}

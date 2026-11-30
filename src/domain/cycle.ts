@@ -1,3 +1,4 @@
+import { clockDate } from './clock';
 import type { DayConfig, LocalProfile, WorkoutSession } from './schema';
 import { learningKettlebell, startStage, techniqueFirst } from './experience';
 import { ladderStep, SWING_2H_STEP } from './ladder';
@@ -54,7 +55,7 @@ let plannedByWeek: Record<string, number> = {};
 export const setPlannedHistory = (byWeek: Record<string, number>) => {
   plannedByWeek = byWeek;
 };
-export const weekKey = (date = new Date()) => toIso(mondayOf(date));
+export const weekKey = (date = clockDate()) => toIso(mondayOf(date));
 export const plannedThisWeek = (days: DayConfig[]) => strengthDayCount(days);
 
 // Recorre las semanas desde el inicio del ciclo. Se avanza por semanas cumplidas, no por calendario;
@@ -97,7 +98,7 @@ function walkCycle(history: WorkoutSession[], days: DayConfig[], today: Date) {
 // Marca las sesiones hechas en semana de descarga. Con menos series y sin subir carga, su esfuerzo
 // no dice cuánto puede la persona: la progresión no las toma como referencia (su dolor sí cuenta).
 // La marca se deduce del historial; no se guarda.
-export function markDeload(history: WorkoutSession[], days: DayConfig[], today = new Date()): WorkoutSession[] {
+export function markDeload(history: WorkoutSession[], days: DayConfig[], today = clockDate()): WorkoutSession[] {
   const { deloadWeeks } = walkCycle(history, days, today);
   if (!deloadWeeks.length) return history;
   return history.map((s) => {
@@ -111,7 +112,7 @@ export function cycleInfo(
   history: WorkoutSession[],
   who: LocalProfile['level'] | Pick<LocalProfile, 'level' | 'kettlebellExperience'>,
   days: DayConfig[],
-  today = new Date(),
+  today = clockDate(),
 ): CycleInfo {
   const person = typeof who === 'string' ? { level: who } : who;
   const { preparation, blockStarts, position, deloadWeeks } = walkCycle(history, days, today);

@@ -52,6 +52,36 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.25.0 · 30 de noviembre de 2026
+
+La semana siguiente se arma desde el domingo en la noche, para dejarla lista antes de dormir.
+
+**Qué cambia para la persona**
+
+- El domingo desde las 21:00 (hora del teléfono), en «Hoy» aparece «Arma tu Semana N · parte el lunes…», con la pregunta «¿Tienes algún deporte la semana que viene?». La rutina del domingo sigue igual.
+- Si el domingo tenía una sesión en la app y no está marcada como lista, al tocar el botón aparece primero un recordatorio: «Ir a la sesión de hoy» o «Armar igual». La IA usa lo que quedó registrado.
+- Ya armada, el recuadro dice «Tu Semana N está lista» y muestra cada día con sus ejercicios y minutos. El lunes a medianoche pasa sola a ser la semana vigente.
+- Si la IA no responde, no hay conexión o ya se usó el cupo, el domingo no se guarda nada: el lunes se arma como siempre.
+- Quien no usa el domingo no nota cambios: el lunes a las 00:00 el botón aparece como antes. Los textos que decían «la próxima se activa el lunes» ahora dicen «el domingo desde las 21:00».
+- Arreglo: si ya entrenaste hoy y después cambiaste ese día, «Hoy» muestra «Hoy ya entrenaste» en vez de pedir rehacer el día.
+
+**Qué cambia por dentro**
+
+- Base de datos: migración `0013_ai_week_from_sunday.sql`. La semana del cupo de IA (`ai_quota`, que usa `reserve_ai_generation`) empieza el domingo a las 12:00 hora de Chile en vez del lunes a las 00:00. Aplicada en pruebas y producción. Las estadísticas del panel siguen por semana de lunes a domingo.
+- App: `src/domain/clock.ts` (`planningAt`): mientras se arma la semana siguiente, todo el dominio calcula como si ya fuera el lunes (ciclo, descarga, deportes puntuales, zonas, huellas de los días). Las funciones de dominio usan `clockDate()`/`clockNow()` como fecha por defecto.
+- `StoredWeekPlan` suma `forWeek` y `upcoming` (la semana siguiente, guardada dentro de la vigente para que viaje con el respaldo). `src/domain/upcoming.ts` la guarda y la pasa a vigente; `PlanProvider` lo revisa al cargar, al importar de la nube, al volver a la app y cada minuto. `isFromPastWeek` recibe la rutina y usa `forWeek`.
+- Pantallas: `UpcomingWeekCard` (nueva), `WeekCard`, `WeekSports` y `SportSection` (reciben la semana para la que se anota), «Hoy». `useGenerateWeek` suma `generateUpcoming`.
+- Pruebas nuevas en `tests/upcoming.test.ts` (207 en total). Una compara lo armado el domingo con `planningAt` contra el reloj simulado en el lunes: sale idéntico.
+- La función de la IA no cambia.
+
+**Notas para quien siga el trabajo**
+
+- Corte del cupo a mediodía y no a las 21:00: la app decide con la hora del teléfono y el servidor con la de Chile; así un teléfono hasta 9 horas adelantado igual cae en la semana nueva. Lo único que cambia de lado es una consulta del domingo entre 12:00 y 21:00 (casi imposible).
+- Una función de dominio nueva que use la fecha de hoy debe usar `clockDate()`/`clockNow()`; si usa `new Date()`, la semana armada el domingo saldría con la fecha del domingo.
+- Caso conocido: el deporte de un día se guarda en la configuración de ese día de la semana. Si el domingo se anota un deporte para el domingo siguiente, reemplaza el de hoy.
+- Revisado en el navegador con el reloj simulado (sin nube): recuadro, recordatorio, error de IA, semana lista y paso a vigente. La consulta real a la IA el domingo no se probó antes de publicar.
+- Vuelta atrás: publicar la app desde `v1.24.0` y volver a crear `ai_quota` como en `0012_ai_usage.sql`. Una semana siguiente ya guardada se pierde (la versión anterior ignora `upcoming`) y el lunes se arma como antes.
+
 ### 1.24.0 · 30 de noviembre de 2026
 
 Otros deportes: la semana de Fuerza se arma alrededor del pádel, el fútbol o lo que la persona juegue.

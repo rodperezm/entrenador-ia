@@ -35,7 +35,7 @@ export default function WeekScreen() {
   const activeDays = week.days.filter((d) => d.active).length;
   const cycle = cycleInfo(sessions, profile, week.days);
   const preparing = cycle.preparation;
-  const hasCurrentPlan = !!plan?.days.length && !(activeDays > 0 && isFromPastWeek(plan.generatedAt));
+  const hasCurrentPlan = !!plan?.days.length && !(activeDays > 0 && isFromPastWeek(plan));
   const hasConditions = profile.conditions.length > 0;
   const zones = weekFocus(week.days);
   const trainedOn = new Set(sessions.map((s) => new Date(s.finishedAt).toDateString()));

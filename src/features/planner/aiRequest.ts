@@ -1,3 +1,4 @@
+import { clockDate, clockNow } from '@/domain/clock';
 import { equipmentAt, HEALTH_ALERTS, MEDICAL_CONDITIONS, RESTRICTION_FLAGS } from '@/domain/catalog';
 import { kettlebellLevel, usesKettlebell } from '@/domain/experience';
 import { trainingStamp } from '@/domain/profileStamp';
@@ -38,7 +39,7 @@ export type BodySnapshot = { imc: number | null; ice: number | null; fatPct: num
 
 function ageFrom(birth: string | null) {
   if (!birth) return null;
-  const now = new Date();
+  const now = clockDate();
   let age = now.getFullYear() - Number(birth.slice(0, 4));
   if (now.toISOString().slice(5, 10) < birth.slice(5)) age--;
   return age;
@@ -52,7 +53,7 @@ export function buildAiRequest(
   body: BodySnapshot | null,
   plan: StoredWeekPlan | null = null,
   // Fecha de referencia: la de hoy; los casos fijos de la IA usan la suya.
-  now = Date.now(),
+  now = clockNow(),
 ) {
   // Las sesiones de descarga se marcan: su esfuerzo no es referencia para la carga (ver markDeload).
   const history = markDeload(allHistory, week.days, new Date(now));

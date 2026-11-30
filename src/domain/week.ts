@@ -1,3 +1,4 @@
+import { clockDate } from './clock';
 import type { MuscleGroupId } from './catalog';
 import type { DayConfig, DayOfWeek, LocalProfile, WeekConfig } from './schema';
 import { DayConfig as DayConfigSchema } from './schema';
@@ -15,18 +16,40 @@ export const DAYS: { id: DayOfWeek; short: string; long: string }[] = [
 export const DAY_LONG = Object.fromEntries(DAYS.map((d) => [d.id, d.long])) as Record<DayOfWeek, string>;
 
 // Fecha de ese día en la semana actual (lunes a domingo).
-export function dayDate(day: DayOfWeek, today = new Date()): Date {
+export function dayDate(day: DayOfWeek, today = clockDate()): Date {
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
   const i = DAYS.findIndex((d) => d.id === day);
   return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
 }
 
-export const isToday = (day: DayOfWeek, today = new Date()) =>
+export const isToday = (day: DayOfWeek, today = clockDate()) =>
   dayDate(day, today).toDateString() === today.toDateString();
 
-// La rutina se armó otra semana: falta ajustarla con lo que quedó registrado.
-export const isFromPastWeek = (generatedAt: string, today = new Date()) =>
-  dayDate('mon', new Date(generatedAt)).getTime() !== dayDate('mon', today).getTime();
+// Lunes (AAAA-MM-DD) de la semana de esa fecha.
+export const mondayKey = (date = clockDate()) => {
+  const m = dayDate('mon', date);
+  return `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}-${String(m.getDate()).padStart(2, '0')}`;
+};
+
+// Lunes 00:00 de la semana que viene.
+export function nextMonday(today = clockDate()): Date {
+  const monday = dayDate('mon', today);
+  return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
+}
+
+// Desde esta hora del domingo (la del teléfono) se puede armar la semana siguiente: la mayoría usa
+// el domingo para descansar o hacer otro deporte, así que a esa hora la semana ya terminó.
+export const UPCOMING_FROM_HOUR = 21;
+export const canArmUpcoming = (now = new Date()) => now.getDay() === 0 && now.getHours() >= UPCOMING_FROM_HOUR;
+
+// Para qué semana es una rutina: la que dice `forWeek` (armada el domingo para la siguiente) o la
+// semana en que se armó.
+type PlanWhen = { generatedAt: string; forWeek?: string };
+export const planWeekKey = (plan: PlanWhen) => plan.forWeek ?? mondayKey(new Date(plan.generatedAt));
+
+// La rutina es de otra semana: falta ajustarla con lo que quedó registrado.
+export const isFromPastWeek = (plan: PlanWhen | string, today = clockDate()) =>
+  planWeekKey(typeof plan === 'string' ? { generatedAt: plan } : plan) !== mondayKey(today);
 
 // dd-mm-aaaa
 export const fmtDayDate = (d: Date) =>
@@ -48,7 +71,7 @@ const MONTHS = [
 ];
 
 // «lunes 2 de noviembre», el lunes de la semana que viene.
-export function nextMondayLabel(today = new Date()) {
+export function nextMondayLabel(today = clockDate()) {
   const monday = dayDate('mon', today);
   const next = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
   return `lunes ${next.getDate()} de ${MONTHS[next.getMonth()]}`;

@@ -12,7 +12,7 @@ import { finisherOffer } from '@/domain/finisher';
 import { strongPainIds } from '@/domain/generator';
 import { dayMinutes } from '@/domain/timeBudget';
 import { weekFocus } from '@/domain/strength';
-import { DAY_LONG, isFromPastWeek, isToday, staleDays } from '@/domain/week';
+import { canArmUpcoming, DAY_LONG, isFromPastWeek, isToday, staleDays } from '@/domain/week';
 import { countExercises, describeDayConfig } from '@/features/planner/describe';
 import { KettlebellAdviceCard } from '@/features/planner/KettlebellAdviceCard';
 import { useGenerateWeek } from '@/features/planner/useGenerateWeek';
@@ -39,7 +39,7 @@ export default function TodayScreen() {
   const { week, plan } = usePlan();
   const { sessions } = useHistory();
   const { enabled: syncEnabled, status: syncStatus } = useSync();
-  const { generate, readjust, generating, notice } = useGenerateWeek();
+  const { generate, readjust, generateUpcoming, generating, notice } = useGenerateWeek();
   const online = useOnline();
   const { generate: generateOnOpen } = useLocalSearchParams<{ generate?: string }>();
   const generatedOnOpen = useRef(false);
@@ -79,7 +79,7 @@ export default function TodayScreen() {
   const stale = !!plan && staleDays(plan, week, trainingStamp(profile)).size > 0;
   const activeDays = week.days.filter((d) => d.active).length;
   const cycle = cycleInfo(sessions, profile, week.days);
-  const pendingWeek = !!plan && activeDays > 0 && isFromPastWeek(plan.generatedAt);
+  const pendingWeek = !!plan && activeDays > 0 && isFromPastWeek(plan);
   const newBlock = cycle.block > 1 && !pendingWeek && seenBlock !== null && seenBlock !== cycle.blockStart;
   const dismissNewBlock = () => {
     setSeenBlock(cycle.blockStart);
@@ -146,10 +146,15 @@ export default function TodayScreen() {
       <UnfinishedWorkoutCard />
       <PainFollowUpCard />
       <TodayCard generating={generating} onGenerate={generate} />
-      <WeekCard generating={generating} onGenerate={generate} onReadjust={readjust} />
+      <WeekCard
+        generating={generating}
+        onGenerate={generate}
+        onReadjust={readjust}
+        onGenerateUpcoming={generateUpcoming}
+      />
       <KettlebellAdviceCard />
 
-      {stale && !pendingWeek && (
+      {stale && !pendingWeek && !canArmUpcoming() && (
         <Link href="/week" style={styles.warnLink}>
           Algunos días cambiaron. Revísalos en tu semana ›
         </Link>
@@ -194,7 +199,7 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
   const trained = sessions.some((s) => new Date(s.finishedAt).toDateString() === new Date().toDateString());
   const cycle = cycleInfo(sessions, profile, week.days);
   const preparing = cycle.preparation;
-  const pendingWeek = !!plan && week.days.some((d) => d.active) && isFromPastWeek(plan.generatedAt);
+  const pendingWeek = !!plan && week.days.some((d) => d.active) && isFromPastWeek(plan);
   const painful = strongPainIds(sessions);
   const painfulToday = (dayPlan?.blocks ?? [])
     .flatMap((b) => b.slots)
@@ -218,10 +223,12 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
       'Tu ciclo parte el lunes, con un buen plan. Hasta entonces, días de técnica para conocer la app y los ejercicios.';
     action = { label: 'Armar mi preparación', onPress: onGenerate };
   } else if (waitingWeek && cfg.active) {
-    detail = 'Tu rutina de hoy aparece cuando armes la semana.';
+    detail = canArmUpcoming()
+      ? 'Hoy no tienes una rutina armada. Más abajo puedes armar tu semana que viene.'
+      : 'Tu rutina de hoy aparece cuando armes la semana.';
   } else if (!cfg.active) {
     detail = 'Día de descanso. Recuperar también es parte del entrenamiento.';
-  } else if (!dayPlan || stale) {
+  } else if (!dayPlan || (stale && !trained)) {
     detail = 'Este día cambió y necesita su rutina.';
     action = { label: 'Armar la rutina de hoy', onPress: openDay };
   } else if (trained) {

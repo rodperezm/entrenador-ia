@@ -1,3 +1,4 @@
+import { clockNow } from './clock';
 import { equipmentAt, MEDICAL_CONDITIONS, MUSCLE_GROUPS, type MuscleGroupId } from './catalog';
 import { kettlebellLevel, levelFor, techniqueFirst, usesKettlebell } from './experience';
 import { BASE_STEPS, currentLadderIds, LADDER, ladderOpen, ladderStepOf, SWING_1H_STEP } from './ladder';
@@ -192,7 +193,7 @@ const MAIN_RECENT = [
   { days: 8, penalty: 3 },
   { days: 22, penalty: 1.2 },
 ];
-export function recentMainPenalty(history: WorkoutSession[], now = Date.now()) {
+export function recentMainPenalty(history: WorkoutSession[], now = clockNow()) {
   const out = new Map<string, number>();
   for (const s of history) {
     const age = (now - Date.parse(s.finishedAt)) / (24 * 3600 * 1000);
@@ -215,7 +216,7 @@ export function weekLocks(
 ) {
   if (!plan || plan.cycleBlock !== cycleBlock) return { lockedByDay: {}, rotate: false };
   const byId = new Map(exercises.map((e) => [e.id, e]));
-  const rotate = isFromPastWeek(plan.generatedAt);
+  const rotate = isFromPastWeek(plan);
   const zones = weekFocus(days);
   const lockedByDay: Partial<Record<DayConfig['day'], string[]>> = Object.fromEntries(
     plan.days.map((d) => {
@@ -881,7 +882,7 @@ export function injuryActivation(profile: LocalProfile, allowedPrehab: Exercise[
 // Lo que hizo en los últimos 8 días (una semana y un poco): base de la variedad entre semanas.
 const RECENT_MS = 8 * 24 * 3600 * 1000;
 const PREHAB_OWN_MIN = 2; // ejercicios de su condición que siempre van en Lesión
-export function recentExerciseIds(history: WorkoutSession[], now = Date.now()) {
+export function recentExerciseIds(history: WorkoutSession[], now = clockNow()) {
   return new Set(
     history.filter((s) => Date.parse(s.finishedAt) >= now - RECENT_MS).flatMap((s) => s.sets.map((l) => l.exerciseId)),
   );
@@ -895,7 +896,7 @@ export const isGentle = (e: Exercise) =>
 // dolor moderado que al día siguiente estaba peor, o dolor moderado las dos últimas veces,
 // porque bajar la carga no bastó. Pasado ese plazo
 // vuelven, más suaves (ver progressSlot).
-export function strongPainIds(history: WorkoutSession[], now = Date.now()): string[] {
+export function strongPainIds(history: WorkoutSession[], now = clockNow()): string[] {
   const levels = new Map<string, number[]>(); // dolor máximo por sesión, de la más reciente hacia atrás
   const since = now - 14 * 24 * 3600 * 1000;
   for (const s of history) {
@@ -916,7 +917,7 @@ export function strongPainIds(history: WorkoutSession[], now = Date.now()): stri
 
 // Dolor fuerte en un ejercicio de piernas: toda la semana siguiente, Fuerza va sin sentadillas
 // ni zancadas. Solo en Fuerza: el trabajo de lesión y la elongación siguen ayudando a la rodilla.
-export function legsRestIds(exercises: Exercise[], history: WorkoutSession[], now = Date.now()): string[] {
+export function legsRestIds(exercises: Exercise[], history: WorkoutSession[], now = clockNow()): string[] {
   const since = dayDate('mon', new Date(now)).getTime() - 7 * 24 * 3600 * 1000;
   const recent = history.filter((s) => Date.parse(s.finishedAt) >= since);
   const legs = exercises.filter((e) => patternFamily(e) === 'legs').map((e) => e.id);
@@ -930,7 +931,7 @@ export function legsRestIds(exercises: Exercise[], history: WorkoutSession[], no
 // un ciclo o hasta que cambie su perfil (equipamiento o lugar), lo que pase primero.
 const DAY_MS = 24 * 3600 * 1000;
 const CANT_DO_DAYS: Record<CantDoReason, number> = { dont_know: 14, too_hard: 28, not_safe: 28, no_place: 28 };
-export function cantDoIds(history: WorkoutSession[], now = Date.now(), profileUpdatedAt?: string): string[] {
+export function cantDoIds(history: WorkoutSession[], now = clockNow(), profileUpdatedAt?: string): string[] {
   const profileAt = profileUpdatedAt ? Date.parse(profileUpdatedAt) : NaN;
   const ids = history.flatMap((s) => {
     const at = Date.parse(s.finishedAt);
@@ -943,7 +944,7 @@ export function cantDoIds(history: WorkoutSession[], now = Date.now(), profileUp
 }
 
 // Lo que no se propone por ahora: dolor fuerte o repetido y lo que no pudo hacer.
-export const avoidedIds = (history: WorkoutSession[], profileUpdatedAt?: string, now = Date.now()) => [
+export const avoidedIds = (history: WorkoutSession[], profileUpdatedAt?: string, now = clockNow()) => [
   ...strongPainIds(history, now),
   ...cantDoIds(history, now, profileUpdatedAt),
 ];

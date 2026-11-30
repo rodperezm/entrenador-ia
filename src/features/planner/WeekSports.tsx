@@ -10,18 +10,19 @@ import { SportSection } from './SportSection';
 
 // «¿Tienes algún deporte esta semana?»: antes de que la IA arme la semana. Muestra los que ya están
 // (los fijos vienen marcados) y deja agregar o cambiar el de cualquier día.
-export function WeekSports() {
+// `now`: la semana que se arma (el domingo en la noche, el lunes que viene). Sin él, la actual.
+export function WeekSports({ now }: { now?: Date } = {}) {
   const { week, updateDay } = usePlan();
   const [editing, setEditing] = useState<DayOfWeek | null>(null);
   const list = week.days.flatMap((d) => {
-    const sport = activeSport(d);
+    const sport = activeSport(d, now);
     return sport ? [{ day: d.day, sport }] : [];
   });
   const cfg = editing ? week.days.find((d) => d.day === editing) : undefined;
 
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>¿Tienes algún deporte esta semana?</Text>
+      <Text style={styles.title}>{now ? '¿Tienes algún deporte la semana que viene?' : '¿Tienes algún deporte esta semana?'}</Text>
       <Text style={styles.detail}>
         {list.length
           ? 'La IA acomoda la Fuerza alrededor de estos:'
@@ -30,7 +31,7 @@ export function WeekSports() {
       {list.map(({ day, sport }) => (
         <Text key={day} style={styles.item}>
           {DAY_LONG[day]}: {sportLabel(sport)}
-          {sport.repeat ? ' · todas las semanas' : ' · solo esta semana'}
+          {sport.repeat ? ' · todas las semanas' : now ? ' · solo esa semana' : ' · solo esta semana'}
         </Text>
       ))}
       <Text style={styles.detail}>Toca un día para agregar o cambiar:</Text>
@@ -47,7 +48,8 @@ export function WeekSports() {
       {editing && cfg && (
         <SportSection
           title={DAY_LONG[editing]}
-          sport={activeSport(cfg)}
+          sport={activeSport(cfg, now)}
+          now={now}
           hasStrength={cfg.active && cfg.blocks.main.enabled}
           onChange={(sport) =>
             updateDay(editing, (d) => {

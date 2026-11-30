@@ -1,3 +1,4 @@
+import { clockDate } from './clock';
 import { BASE_STEPS, LADDER } from './ladder';
 import type { DayConfig, Exercise, ExerciseSlot, StrengthRole } from './schema';
 import { avoidsLegs, sportIntensityCap } from './sports';
@@ -132,7 +133,7 @@ export const isSplitWeek = (days: DayConfig[]) => strengthDaysOf(days).length >=
 // Un séptimo día de Fuerza no existe: queda como potencia y core, suave (la app pide un día libre).
 export function weekFocus(
   days: DayConfig[],
-  now = new Date(),
+  now = clockDate(),
 ): Partial<Record<DayConfig['day'], { focus: DayFocus; turn: number }>> {
   const strength = strengthDaysOf(days);
   const split = SPLITS[Math.min(strength.length, MAX_STRENGTH_DAYS)];
@@ -287,7 +288,7 @@ const DAY_ORDER: DayConfig['day'][] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat',
 
 // Con otro deporte el mismo día, la Fuerza baja según cuándo va y cuán fuerte es (ver sportIntensityCap).
 const INTENSITY_ORDER: Intensity[] = ['light', 'moderate', 'intense'];
-export function dayIntensity(days: DayConfig[], day: DayConfig['day'], level: Level, now = new Date()): Intensity {
+export function dayIntensity(days: DayConfig[], day: DayConfig['day'], level: Level, now = clockDate()): Intensity {
   const base = plannedIntensity(days, day, level);
   const cap = sportIntensityCap(
     days.find((d) => d.day === day),

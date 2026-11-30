@@ -1,16 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { EXERCISES } from '@/data/exercises.seed';
 import { cycleInfo } from '@/domain/cycle';
 import { missingPatterns } from '@/domain/patterns';
-import { isFromPastWeek, nextMondayLabel } from '@/domain/week';
+import { canArmUpcoming, isFromPastWeek, UPCOMING_FROM_HOUR } from '@/domain/week';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
 import { colors, radius, spacing } from '@/theme';
 import { AiProgress } from './AiProgress';
 import { remainingDays } from './readjust';
+import { UpcomingWeekCard } from './UpcomingWeekCard';
 import { WeekSports } from './WeekSports';
 
 // Recuadro semanal de Hoy: siempre visible, se activa cuando toca armar la semana.
@@ -18,19 +20,32 @@ export function WeekCard({
   generating,
   onGenerate,
   onReadjust,
+  onGenerateUpcoming,
 }: {
   generating: boolean;
   onGenerate: () => void;
   /** Reajusta con IA los días que faltan (gasta una semana con IA del plan). */
   onReadjust?: () => void;
+  /** Arma la semana que viene (el domingo desde las 21:00). */
+  onGenerateUpcoming?: () => void;
 }) {
   const { profile } = useProfile();
   const { week, plan } = usePlan();
   const { sessions } = useHistory();
+  // Se revisa cada minuto: a las 21:00 del domingo el recuadro cambia aunque la app siga abierta.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   if (!profile || !week.days.some((d) => d.active)) return null;
 
+  if (onGenerateUpcoming && canArmUpcoming(now)) {
+    return <UpcomingWeekCard generating={generating} onGenerate={onGenerateUpcoming} now={now} />;
+  }
+
   const cycle = cycleInfo(sessions, profile, week.days);
-  const armed = !!plan?.days.length && !isFromPastWeek(plan.generatedAt);
+  const armed = !!plan?.days.length && !isFromPastWeek(plan);
 
   if (cycle.preparation) {
     return (
@@ -40,10 +55,10 @@ export function WeekCard({
           <Text style={styles.title}>Tu semana con IA</Text>
         </View>
         <Text style={styles.detail}>
-          Cada lunes la IA arma tu semana con lo que registraste: pesos, esfuerzo y molestias.
+          Cada domingo desde las {UPCOMING_FROM_HOUR}:00 la IA arma tu semana siguiente con lo que registraste: pesos, esfuerzo y molestias.
         </Text>
         <View style={styles.locked}>
-          <Text style={styles.lockedText}>Se activa el {nextMondayLabel()}</Text>
+          <Text style={styles.lockedText}>Se activa {now.getDay() === 0 ? 'hoy' : 'este domingo'} a las {UPCOMING_FROM_HOUR}:00</Text>
         </View>
       </View>
     );
@@ -81,7 +96,7 @@ export function WeekCard({
       </View>
       <Text style={styles.detail}>
         {byAi
-          ? `La armó la IA con lo que registraste. La próxima se activa el ${nextMondayLabel()}.`
+          ? `La armó la IA con lo que registraste. La próxima la puedes armar el domingo desde las ${UPCOMING_FROM_HOUR}:00.`
           : 'La armamos con las reglas de la app. Si quieres, pídela con IA en la pestaña Semana.'}
       </Text>
       {missing.map((m) => (

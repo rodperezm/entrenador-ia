@@ -17,7 +17,10 @@ export function SportSection({
   hasStrength,
   onChange,
   title,
+  now,
 }: {
+  /** Semana para la que se anota (por defecto, la actual; el domingo en la noche, la que viene). */
+  now?: Date;
   /** Título en vez de «¿Otro deporte este día?» (por ejemplo, el nombre del día). */
   title?: string;
   sport: Sport | null;
@@ -26,7 +29,7 @@ export function SportSection({
   onChange: (sport: Sport | null) => void;
 }) {
   const set = (patch: Partial<Sport>) => {
-    if (sport) onChange(withSport(sport, patch));
+    if (sport) onChange(withSport(sport, patch, now));
   };
   const loads = sport?.loads ?? [];
   return (
@@ -45,7 +48,7 @@ export function SportSection({
             key={s.id}
             label={s.name}
             active={sport?.id === s.id}
-            onPress={() => onChange(sport ? withSport(sport, { id: s.id }) : newSport(s.id))}
+            onPress={() => onChange(sport ? withSport(sport, { id: s.id }, now) : newSport(s.id, now))}
           />
         ))}
       </View>
@@ -128,7 +131,7 @@ export function SportSection({
               {...({ activeThumbColor: colors.white } as object)}
             />
           </View>
-          {!sport.repeat && <Text style={styles.muted}>Solo esta semana.</Text>}
+          {!sport.repeat && <Text style={styles.muted}>{now ? 'Solo esa semana.' : 'Solo esta semana.'}</Text>}
         </>
       )}
     </View>

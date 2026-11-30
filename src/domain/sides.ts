@@ -1,5 +1,5 @@
 import { EXERCISES_BY_ID } from '@/data/exercises.seed';
-import type { StoredWeekPlan } from './schema';
+import type { GeneratedWeekPlan } from './schema';
 
 // Ejercicios a un lado: las repeticiones o el tiempo indicados son para cada lado, y una
 // serie incluye ambos. En los alternados, el número indicado es el total de la serie
@@ -58,7 +58,7 @@ export function evenAlternatingReps(exerciseId: string, reps: number | null) {
   return reps + 1 <= max ? reps + 1 : reps - 1;
 }
 
-export const withEvenAlternating = (plan: StoredWeekPlan): StoredWeekPlan => ({
+export const withEvenAlternating = <T extends GeneratedWeekPlan>(plan: T): T => ({
   ...plan,
   days: plan.days.map((d) => ({
     ...d,

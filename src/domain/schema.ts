@@ -303,7 +303,7 @@ export type PlannedByWeek = z.infer<typeof PlannedByWeek>;
 
 // Plan guardado: incluye con qué se generó y la configuración usada,
 // para saber si quedó desactualizado al cambiar la semana o el perfil.
-export const StoredWeekPlan = GeneratedWeekPlan.extend({
+const WeekPlanMeta = {
   generatedAt: z.string(),
   generator: z.enum(['rules', 'llm']),
   configHash: z.string(),
@@ -311,9 +311,23 @@ export const StoredWeekPlan = GeneratedWeekPlan.extend({
   dayHashes: z.partialRecord(DayOfWeek, z.string()).optional(),
   // Bloque en que se armó: dentro del mismo bloque, los ejercicios de Fuerza se mantienen.
   cycleBlock: z.string().optional(),
+  // Semana para la que se armó (lunes AAAA-MM-DD), si no es la de `generatedAt`: la que se arma el
+  // domingo en la noche es para la semana siguiente.
+  forWeek: z.string().optional(),
+};
+
+// La semana siguiente, armada el domingo en la noche. Espera dentro de la semana guardada hasta el
+// lunes, cuando pasa a ser la vigente (ver domain/upcoming).
+export const UpcomingWeekPlan = GeneratedWeekPlan.extend({ ...WeekPlanMeta, forWeek: z.string() });
+export type UpcomingWeekPlan = z.infer<typeof UpcomingWeekPlan>;
+
+export const StoredWeekPlan = GeneratedWeekPlan.extend({
+  ...WeekPlanMeta,
   // Días de Fuerza planificados en cada semana (lunes AAAA-MM-DD → cantidad). Va aquí para que el
   // respaldo lo lleve a otro teléfono: sin esto, el ciclo se contaría distinto en cada uno.
   plannedByWeek: PlannedByWeek.optional(),
+  // Va dentro de la semana guardada para que el respaldo la lleve; las versiones anteriores la ignoran.
+  upcoming: UpcomingWeekPlan.optional(),
 });
 export type StoredWeekPlan = z.infer<typeof StoredWeekPlan>;
 

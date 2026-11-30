@@ -1,3 +1,4 @@
+import { clockNow } from './clock';
 import { equipmentAt } from './catalog';
 import { kettlebellLevel, usesKettlebell } from './experience';
 import { ladderOpen, SWING_1H_STEP } from './ladder';
@@ -115,7 +116,7 @@ function finisherExercise(key: string, e: Exercise, weightKg: number | null): Fi
 }
 
 export function finisherOffer(input: OfferInput): FinisherOffer | null {
-  const { slots, dayExerciseIds, location, profile, exercises, history, cycle, advice, now = Date.now() } = input;
+  const { slots, dayExerciseIds, location, profile, exercises, history, cycle, advice, now = clockNow() } = input;
   const level = profile.level;
   if (level === 'beginner' || cycle.preparation || cycle.week === 4 || !slots.length) return null;
   if (recentPain(history, now)) return null;

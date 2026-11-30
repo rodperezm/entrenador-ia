@@ -265,7 +265,7 @@ export default function DayScreen() {
               Marcaste dolor fuerte en un ejercicio de este día. Toca «Rehacer o ajustar este día» para cambiarlo.
             </Text>
           )}
-          {!stale && plan && isFromPastWeek(plan.generatedAt) && (
+          {!stale && plan && isFromPastWeek(plan) && (
             <Text style={styles.stale}>
               Esta rutina es de la semana pasada. Vuelve a Hoy para armar la nueva con lo que registraste.
             </Text>
