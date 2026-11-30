@@ -1,4 +1,3 @@
-import type { MuscleId, RestrictionFlagId } from './catalog';
 import { equipmentAt } from './catalog';
 import { filterExercisesForUser, weightsFor } from './filter';
 import { prescribe } from './generator';
@@ -14,6 +13,7 @@ import {
   type WorkoutSession,
 } from './schema';
 import { MIN_REST_SEC, strengthRole } from './strength';
+import { loadsZone, zoneLabel } from './zones';
 
 // «¿Cómo llegas hoy?»: manda la sensación de la persona. El plan guardado no cambia;
 // solo la sesión de hoy. El cansancio no recorta al llegar: se vuelve a preguntar tras el
@@ -32,47 +32,7 @@ export const AFTER_WARMUP_OPTIONS: { id: NonNullable<CheckIn['afterWarmup']>; la
   { id: 'very_tired', label: 'Muy cansado' },
 ];
 
-export const ZONES: { id: BodyZone; label: string; flags: RestrictionFlagId[]; muscles: MuscleId[] }[] = [
-  {
-    id: 'shoulder',
-    label: 'Hombro',
-    flags: ['overhead'],
-    muscles: ['deltoid_anterior', 'deltoid_lateral', 'deltoid_posterior'],
-  },
-  {
-    id: 'elbow_wrist',
-    label: 'Codo o muñeca',
-    flags: ['wrist_extension_loaded', 'grip_loaded'],
-    muscles: ['forearms'],
-  },
-  { id: 'neck', label: 'Cuello', flags: ['neck_loaded', 'overhead'], muscles: ['trapezius'] },
-  {
-    id: 'low_back',
-    label: 'Espalda baja',
-    flags: ['spinal_flexion_loaded', 'spinal_rotation_loaded', 'hip_hinge_loaded', 'ballistic'],
-    muscles: ['erector_spinae'],
-  },
-  { id: 'hip', label: 'Cadera', flags: ['deep_hip_flexion'], muscles: ['hip_flexors', 'adductors', 'gluteus_medius'] },
-  {
-    id: 'knee',
-    label: 'Rodilla',
-    flags: ['deep_knee_flexion_loaded', 'kneeling', 'jumping', 'high_impact'],
-    muscles: ['quadriceps'],
-  },
-  { id: 'ankle_foot', label: 'Tobillo o pie', flags: ['jumping', 'high_impact'], muscles: ['calves'] },
-];
-
-export const zoneLabel = (zone: BodyZone) => ZONES.find((z) => z.id === zone)!.label.toLowerCase();
-
-// Un ejercicio carga la zona si tiene una de sus banderas o la trabaja como músculo principal.
-// En elongación solo cuentan las banderas (apoyo de rodillas, brazos arriba): estirar el músculo ayuda.
-export function loadsZone(e: Exercise, zone: BodyZone, flagsOnly = false) {
-  const z = ZONES.find((x) => x.id === zone)!;
-  return (
-    e.restrictionFlags.some((f) => z.flags.includes(f)) ||
-    (!flagsOnly && e.anatomy.primary.some((m) => z.muscles.includes(m.muscle)))
-  );
-}
+export { loadsZone, ZONES, zoneLabel } from './zones';
 
 // Con cansancio después del calentamiento o dolor moderado o fuerte, hoy no se ofrece HIIT ni AMRAP.
 export const allowsFinisher = (c: CheckIn | undefined) =>

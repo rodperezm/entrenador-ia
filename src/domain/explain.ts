@@ -8,6 +8,7 @@ import { weightLabel } from './sides';
 import { anchorIds, type DayFocus, FOCUS_LABEL, type Intensity, isArmAccessory, weekFocus } from './strength';
 import { DAY_LONG, effectiveDay, isMobilityDay } from './week';
 import { sportGuide } from './sports';
+import { arrivalPainZones, loadsZone, zoneLabel } from './zones';
 
 // Por qué la semana y el día son como son. Lo arma la app con los datos reales (semana del ciclo,
 // lo que hizo la última vez, lo que trabaja cada día), así nunca dice algo que no pasó.
@@ -87,6 +88,8 @@ export function explainWeek(input: {
   exercises: Exercise[];
   /** La semana configurada: con 4 a 6 días de Fuerza se explica la división por zonas. */
   weekDays?: DayConfig[];
+  /** Cuándo se armó la semana (por defecto, ahora): define qué cuenta como «la semana pasada». */
+  now?: number;
 }): WeekExplanation {
   const { days, cycle, history } = input;
   const byId = new Map(input.exercises.map((e) => [e.id, e]));
@@ -120,6 +123,14 @@ export function explainWeek(input: {
       `Entrenas Fuerza ${strengthDays.length} días: con tantos días, repetir cuerpo completo no deja recuperar. Por eso la semana va por zonas, y cada una descansa mientras trabaja la otra: ${zoned
         .map((d) => `${DAY_LONG[d.day].toLowerCase()} ${FOCUS_LABEL[zones[d.day]!.focus].toLowerCase()}`)
         .join(', ')}.`,
+    );
+  }
+  // Llegó con dolor la semana pasada: se dice solo si la Fuerza de verdad va sin lo que carga esa zona.
+  const mainEx = mainSlots.flatMap((s) => byId.get(s.exerciseId) ?? []);
+  const rested = arrivalPainZones(history, input.now).filter((z) => !mainEx.some((e) => loadsZone(e, z)));
+  if (strengthDays.length && rested.length) {
+    why.push(
+      `La semana pasada llegaste con dolor en ${join(rested.map(zoneLabel))}: esta semana la Fuerza va sin ejercicios que ${rested.length > 1 ? 'carguen esas zonas' : 'carguen esa zona'}. Si ya no duele, la próxima semana vuelven.`,
     );
   }
   if (strengthDays.length) {

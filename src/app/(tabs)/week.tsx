@@ -54,6 +54,8 @@ export default function WeekScreen() {
             history: sessions.filter((s) => s.finishedAt < plan.generatedAt),
             exercises: EXERCISES,
             weekDays: week.days,
+            // La semana armada el domingo cuenta desde el lunes para el que se armó.
+            now: plan.forWeek ? Date.parse(`${plan.forWeek}T12:00:00`) : Date.parse(plan.generatedAt),
           })}
           aiNote={plan.generator === 'llm' ? plan.summary : null}
         />
@@ -82,7 +84,8 @@ export default function WeekScreen() {
         ];
         return (
           <Link key={d.day} href={{ pathname: '/day/[day]', params: { day: d.day } }} asChild>
-            <Pressable accessibilityRole="link"
+            <Pressable
+              accessibilityRole="link"
               style={StyleSheet.flatten([styles.day, today && styles.dayToday])}
               accessibilityLabel={DAY_LONG[d.day]}
             >

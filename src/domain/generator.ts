@@ -44,6 +44,7 @@ import { withSetRest } from './setRest';
 import { coverFirst, coverMuscles, dayNeeds, prepares } from './coverage';
 import { DAYS, dayDate, effectiveDay, isFromPastWeek, isMobilityDay } from './week';
 import { sportFlags, sportGripDay } from './sports';
+import { arrivalRestIds } from './zones';
 
 // Generador por reglas. Produce la misma estructura que devolverá el LLM
 // (GeneratedWeekPlan), así la app no cambia cuando se conecte la IA, y sirve
@@ -657,7 +658,7 @@ function generateDay(
 
   // Fuerza primero: el calentamiento y la elongación dependen de lo elegido.
   // Día de fuerza suave (lesión): pocos ejercicios, sencillos y sin balísticos ni saltos.
-  const resting = legsRestIds(exercises, plan.history);
+  const resting = restingIds(exercises, plan.history);
   const strengthPool = strengthBase().filter((e) => !resting.includes(e.id));
   const mainPool = cfg.gentleStrength ? strengthPool.filter(isGentle) : strengthPool;
   const picked = b.main.enabled
@@ -925,6 +926,12 @@ export function legsRestIds(exercises: Exercise[], history: WorkoutSession[], no
   const legs = exercises.filter((e) => patternFamily(e) === 'legs').map((e) => e.id);
   return strongPainIds(recent, now).some((id) => legs.includes(id)) ? legs : [];
 }
+
+// Lo que esta semana descansa en Fuerza: las piernas tras un dolor fuerte en ellas y lo que carga
+// una zona en que llegó con dolor moderado o fuerte la semana pasada (ver arrivalRestIds).
+export const restingIds = (exercises: Exercise[], history: WorkoutSession[], now = clockNow()) => [
+  ...new Set([...legsRestIds(exercises, history, now), ...arrivalRestIds(exercises, history, now)]),
+];
 
 // Ejercicios que la persona marcó «No puedo hacerlo» en el último ciclo (4 semanas): no se
 // proponen hasta que pase, y en su lugar entra uno más simple.

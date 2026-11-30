@@ -52,6 +52,34 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.28.0 · 30 de noviembre de 2026
+
+Si la semana pasada llegaste con dolor en una zona, la semana nueva no la carga en Fuerza.
+
+**Qué cambia para la persona**
+
+- Si en «¿Cómo llegas hoy?» marcaste dolor moderado o fuerte en una zona (rodilla, hombro, espalda baja, etc.), la Fuerza de la semana siguiente va sin ejercicios que carguen esa zona. Vale para la semana que arma la IA y para la de respaldo.
+- Una molestia leve no cambia la semana: solo se avisa ese día, como antes.
+- La Lesión y la Elongación no cambian: ayudan a la zona.
+- Si la semana siguiente llegas sin dolor, todo vuelve.
+- En «¿Por qué esta semana?» aparece «La semana pasada llegaste con dolor en rodilla: esta semana la Fuerza va sin ejercicios que carguen esa zona. Si ya no duele, la próxima semana vuelven.» Solo se muestra si la Fuerza de verdad quedó sin esos ejercicios.
+
+**Qué cambia por dentro**
+
+- App: nuevo `src/domain/zones.ts` con las zonas del cuerpo, `loadsZone` y `zoneLabel` (antes en `checkIn.ts`, que ahora los reexporta) y las nuevas `arrivalPainZones` y `arrivalRestIds`. Se movieron para que el generador los use sin una importación circular.
+- `restingIds` en `src/domain/generator.ts` junta el descanso de piernas tras dolor fuerte (`legsRestIds`) con el del dolor al llegar. Lo usan el generador por reglas y `buildAiRequest`, que ya no le ofrece esos ejercicios a la IA para Fuerza. Si la IA igual los pusiera, la semana se descarta y se arma por reglas.
+- `explainWeek` (`src/domain/explain.ts`) recibe `now` (el lunes para el que se armó la semana) y suma la línea; la pantalla Semana se lo pasa.
+- Pruebas nuevas en `tests/arrivalPain.test.ts` (220 en total).
+- La función de la IA y la base de datos no cambian.
+
+**Notas para quien siga el trabajo**
+
+- Viene de la falla «dolor_ignorado» del banco (8 graves en «despues», persona c06 con dolor de rodilla al llegar).
+- La ventana es desde el lunes de la semana anterior, igual que `legsRestIds`. Cuenta aunque al día siguiente haya dicho «mejor».
+- Las zonas cargan por banderas y por músculo principal: con dolor de rodilla salen todas las sentadillas y zancadas. Probado en las siete zonas: la Fuerza nunca queda vacía. Detalle pendiente: con rodilla, el hueco de piernas lo llena un ejercicio de brazos y no un puente o un peso muerto.
+- No se revisó en el navegador ni se volvió a correr el banco.
+- Vuelta atrás: publicar la app desde `v1.27.0`. No hay datos que deshacer.
+
 ### 1.27.0 · 30 de noviembre de 2026
 
 Si a la persona le costó un ejercicio, la semana siguiente ese ejercicio no sube de volumen.

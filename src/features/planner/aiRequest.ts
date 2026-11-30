@@ -8,7 +8,7 @@ import { effortKind, effortNote } from '@/domain/effort';
 import { filterExercisesForUser } from '@/domain/filter';
 import {
   avoidedIds,
-  legsRestIds,
+  restingIds,
   MAX_COMPLEXITY as KETTLEBELL_MAX_COMPLEXITY,
   recentExerciseIds,
   weekLocks,
@@ -85,10 +85,9 @@ export function buildAiRequest(
     strengthRole(e) === 'A' ||
     strengthRole(e) === 'B' ||
     (strengthRole(e) === 'C' && !e.restrictionFlags.includes('ballistic'));
-  const resting = legsRestIds(exercises, history);
+  const resting = restingIds(exercises, history);
   const tooTechnical = (e: Exercise) =>
-    usesKettlebell(e) &&
-    !ladderOpen(e, cycle.stage, KETTLEBELL_MAX_COMPLEXITY[kettlebellLevel(profile)], byId);
+    usesKettlebell(e) && !ladderOpen(e, cycle.stage, KETTLEBELL_MAX_COMPLEXITY[kettlebellLevel(profile)], byId);
   for (const e of exercises) {
     if (!fitsStrength(e) || resting.includes(e.id) || tooTechnical(e)) allowed.get(e.id)?.delete('main_strength');
   }
