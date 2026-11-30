@@ -2,11 +2,13 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { realNow } from './clock';
 
 export const DAYS_ORDER = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
-export const BANCO_DIR = dirname(new URL(import.meta.url).pathname);
+// fileURLToPath: en Windows, pathname deja «/C:/…» y la ruta queda mal armada.
+export const BANCO_DIR = dirname(fileURLToPath(import.meta.url));
 export const runDir = (run: string) => join(BANCO_DIR, 'corridas', run);
 
 export function readJson<T>(path: string, fallback: T): T {

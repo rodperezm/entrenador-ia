@@ -14,9 +14,12 @@ import { explainDay } from '@/domain/explain';
 import { supportNote } from '@/domain/coverage';
 import { AiProgress } from '@/features/planner/AiProgress';
 import { WhyDay } from '@/features/planner/WhyCards';
+import { SportSection } from '@/features/planner/SportSection';
+import { withNeighborsRebuilt } from '@/features/planner/neighbors';
+import { activeSport, sportLabel } from '@/domain/sports';
 import { MUSCLE_GROUP_LABELS, MUSCLE_GROUPS, type MuscleGroupId } from '@/domain/catalog';
 import { BLOCK_LABELS, ROLE_LABELS } from '@/domain/labels';
-import { type DayConfig, DayOfWeek, type DayPlan, type LocalProfile } from '@/domain/schema';
+import { type DayConfig, DayOfWeek, type DayPlan, type LocalProfile, type StoredWeekPlan } from '@/domain/schema';
 import { dayMinutes, leadPart, partCount, timeStatus } from '@/domain/timeBudget';
 import {
   applyDayChoice,
@@ -132,16 +135,28 @@ export default function DayScreen() {
       : null;
 
   // Guarda los ajustes y rehace solo este día con las reglas de la app (instantáneo, sin costo de IA).
+  // Otro deporte cambia también los días vecinos: las reglas los rehacen al tiro (ver withNeighborsRebuilt).
+  const rebuildNeighbors = async (nextWeek: { days: DayConfig[] }, base: StoredWeekPlan) => {
+    if (!profile) return;
+    const next = withNeighborsRebuilt({ base, day, week, nextWeek, profile, sessions, now: new Date() });
+    if (next) await savePlan(next);
+  };
+
   const rebuild = async (draftCfg: DayConfig) => {
     if (!profile) return;
     const chosen = chosenOf(draftCfg);
     // Las zonas que se muestran salen de los ejercicios: la configuración de la semana no las guarda
-    // (vuelve a las de siempre, que solo inclinan levemente las reglas).
-    const next = dayPlan ? withGroups(draftCfg, DEFAULT_MAIN_GROUPS) : draftCfg;
+    // (vuelve a las de siempre, que solo inclinan levemente las reglas). Un deporte de otra semana se borra.
+    const grouped = dayPlan ? withGroups(draftCfg, DEFAULT_MAIN_GROUPS) : draftCfg;
+    const { sport: _expired, ...withoutSport } = grouped;
+    const next = grouped.sport && !activeSport(grouped) ? withoutSport : grouped;
     updateDay(day, () => next);
     setDraft(null);
-    if (!next.active) return;
     const nextWeek = { days: week.days.map((d) => (d.day === day ? next : d)) };
+    if (!next.active) {
+      if (plan) await rebuildNeighbors(nextWeek, plan);
+      return;
+    }
     const isActive = (d: DayOfWeek) => nextWeek.days.some((w) => w.day === d && w.active);
     // Incluye la rutina actual del día para que la nueva prefiera ejercicios distintos.
     const others = (plan?.days ?? []).filter((p) => isActive(p.day));
@@ -158,7 +173,7 @@ export default function DayScreen() {
       profile,
       EXERCISES,
       sessions,
-      Date.now(),
+      new Date().getTime(),
       locked,
       nextWeek.days,
       false,
@@ -174,7 +189,8 @@ export default function DayScreen() {
     const previousHashes =
       plan?.dayHashes ??
       (plan?.configHash === configHash(week, trainingStamp(profile)) ? dayHashes(week, trainingStamp(profile)) : {});
-    await savePlan({
+    const saved: StoredWeekPlan = {
+      ...(plan ?? {}),
       days,
       summary: plan?.summary ?? 'Rutina armada día a día con las reglas de la app.',
       generatedAt: plan?.generatedAt ?? new Date().toISOString(),
@@ -182,8 +198,11 @@ export default function DayScreen() {
       configHash: plan?.configHash ?? configHash(nextWeek, trainingStamp(profile)),
       cycleBlock,
       dayHashes: { ...previousHashes, [day]: dayConfigHash(next, trainingStamp(profile), nextWeek) },
-    });
+    };
+    await savePlan(saved);
+    await rebuildNeighbors(nextWeek, saved);
   };
+
 
   const dismissTimeNotice = () => {
     if (!plan) return;
@@ -197,6 +216,10 @@ export default function DayScreen() {
         {today ? 'Hoy · ' : ''}
         {DAY_LONG[day]} {fmtDayDate(dayDate(day))}
       </Text>
+      {(() => {
+        const sport = activeSport(cfg);
+        return sport ? <Text style={styles.sportNote}>Además: {sportLabel(sport)}</Text> : null;
+      })()}
 
       {/* Lo normal es abrir el día para entrenar: primero la rutina. */}
       {offerWeek && (
@@ -275,6 +298,7 @@ export default function DayScreen() {
                     : dayIntensity(week.days, day, profile.level)
                   : null,
                 focus: weekFocus(week.days)[day]?.focus,
+                weekDays: week.days,
                 weekMixed: week.days
                   .filter((d) => d.active && d.blocks.main.enabled && !d.gentleStrength)
                   .some((d) => dayIntensity(week.days, d.day, profile.level) !== 'intense'),
@@ -498,6 +522,17 @@ function AdjustPanel({
       {restNote && <Text style={styles.restNote}>{strengthLimitNote(level)}</Text>}
       <Text style={styles.muted}>{parts.length ? dayChoiceLabel(parts, hasConditions) : 'Sin entrenamiento'}</Text>
       {parts.length > 0 && <Text style={styles.muted}>{dayIncludedNote(parts)}</Text>}
+
+      <SportSection
+        sport={activeSport(cfg)}
+        hasStrength={cfg.active && cfg.blocks.main.enabled}
+        onChange={(sport) =>
+          onEdit((d) => {
+            const { sport: _old, ...rest } = d;
+            return sport ? { ...rest, sport } : rest;
+          })
+        }
+      />
 
       {cfg.active && (
         <>
@@ -741,6 +776,7 @@ const styles = StyleSheet.create({
   restNote: { color: colors.warning, fontSize: 14, lineHeight: 20 },
   muted: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   stale: { color: colors.warning, fontSize: 13 },
+  sportNote: { color: colors.text, fontSize: 14, fontWeight: '700' },
   routineBlock: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md, gap: 2 },
   routineTitle: {
     color: colors.accent,

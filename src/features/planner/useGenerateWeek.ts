@@ -5,13 +5,14 @@ import { guardAiPlan } from '@/domain/aiGuard';
 import { bodyFat, calcIndices } from '@/domain/body';
 import { cycleInfo } from '@/domain/cycle';
 import { generateWeekByRules, weekLocks } from '@/domain/generator';
-import { configHash, dayHashes, isFromPastWeek } from '@/domain/week';
+import { configHash, dayConfigHash, dayHashes, isFromPastWeek } from '@/domain/week';
 import { useBody } from '@/state/body';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
 import { isOnline } from '@/lib/online';
 import { AiPlanError, buildAiRequest, generateWeekWithAi } from './aiPlan';
+import { mergeReadjusted, remainingDays } from './readjust';
 
 // Arma la semana completa: primero con la IA y, si falla, con las reglas de la app.
 // Lo usan «Hoy», «Mi semana» y la pantalla de un día cuando la semana aún está vacía.
@@ -129,5 +130,69 @@ export function useGenerateWeek() {
     }
   };
 
-  return { generate, generating, notice };
+  // Reajusta con IA solo los días que faltan de la semana (por ejemplo, tras anotar un partido a mitad
+  // de semana). Gasta una de las semanas con IA del plan de la persona: si ya no le quedan, la
+  // función responde weekly_limit y la semana queda como estaba (las reglas ya la ajustaron).
+  const readjust = async () => {
+    if (!profile || !plan) return;
+    const remaining = remainingDays(week.days, sessions);
+    if (!remaining.length) return;
+    if (!isOnline()) {
+      setNotice('Estás sin conexión: tu semana sigue igual. Cuando vuelva, podrás reajustarla con IA.');
+      return;
+    }
+    setGenerating(true);
+    setNotice(null);
+    try {
+      const cycleBlock = cycleInfo(sessions, profile, week.days).blockStart;
+      const { lockedByDay, rotate } = weekLocks(plan, cycleBlock, EXERCISES, week.days);
+      const last = records[0];
+      const idx = last ? calcIndices(last, profile.heightCm) : null;
+      const fat = folds[0] ? bodyFat(folds[0], profile.birthDate).pct : null;
+      const full = buildAiRequest(
+        week,
+        profile,
+        EXERCISES,
+        sessions,
+        { imc: idx?.imc ?? null, ice: idx?.ice ?? null, fatPct: fat, weightKg: last?.weightKg ?? null },
+        plan,
+      );
+      const request = { ...full, week: full.week.filter((d) => remaining.includes(d.day)) };
+      if (!request.week.length) {
+        setNotice('Los días que faltan los arma la app (Movilidad o Elongación): no hace falta la IA.');
+        return;
+      }
+      const { plan: aiPlan } = await generateWeekWithAi(request, week);
+      const guarded = guardAiPlan(aiPlan, {
+        days: week.days,
+        profile,
+        exercises: EXERCISES,
+        history: sessions,
+        lockedByDay,
+        rotate,
+        mainCandidates: request.candidates.filter((c) => c.blocks.includes('main_strength')).map((c) => c.id),
+      });
+      const stamp = trainingStamp(profile);
+      await savePlan(
+        mergeReadjusted(plan, guarded, remaining, (day) =>
+          dayConfigHash(week.days.find((d) => d.day === day)!, stamp, week),
+        ),
+      );
+      setNotice('Listo: la IA reajustó los días que te quedan de la semana.');
+    } catch (err) {
+      if (err instanceof AiPlanError && err.code === 'weekly_limit') {
+        setNotice(
+          'Tu plan ya usó sus semanas con IA de esta semana. Tus días siguen ajustados con las reglas de la app.',
+        );
+      } else {
+        const reason = err instanceof AiPlanError ? err.message : 'error inesperado';
+        console.warn(`IA no disponible para reajustar: ${reason}`);
+        setNotice('Esta vez la IA no respondió. Tus días siguen como estaban; puedes intentarlo de nuevo.');
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  return { generate, readjust, generating, notice };
 }

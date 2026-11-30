@@ -1,5 +1,6 @@
 import { BASE_STEPS, LADDER } from './ladder';
 import type { DayConfig, Exercise, ExerciseSlot, StrengthRole } from './schema';
+import { avoidsLegs, sportIntensityCap } from './sports';
 
 // Método de Fuerza: mandan los patrones de movimiento, en sesiones de cuerpo completo
 // ordenadas en A potencia, B fuerza y C remate. Los músculos solo informan y equilibran.
@@ -129,13 +130,27 @@ export const isSplitWeek = (days: DayConfig[]) => strengthDaysOf(days).length >=
 
 // Zona de cada día de Fuerza y cuántas veces ha tocado esa zona antes en la semana.
 // Un séptimo día de Fuerza no existe: queda como potencia y core, suave (la app pide un día libre).
-export function weekFocus(days: DayConfig[]): Partial<Record<DayConfig['day'], { focus: DayFocus; turn: number }>> {
+export function weekFocus(
+  days: DayConfig[],
+  now = new Date(),
+): Partial<Record<DayConfig['day'], { focus: DayFocus; turn: number }>> {
   const strength = strengthDaysOf(days);
   const split = SPLITS[Math.min(strength.length, MAX_STRENGTH_DAYS)];
+  const zones: DayFocus[] = strength.map((_, i) => (split ? (split[i] ?? 'power_core') : 'full'));
+  // Otro deporte de piernas (pádel, fútbol…) el mismo día, el día siguiente o, si fue intenso, el
+  // anterior: ese día va sin piernas. Con la semana dividida, se intercambia con un día de tren
+  // superior que no tenga esa limitación (la semana sigue pareja); si no hay, queda de tren superior.
+  const noLegs = strength.map((d) => avoidsLegs(days, d.day, now));
+  zones.forEach((zone, i) => {
+    if (!noLegs[i] || zone === 'upper') return;
+    const swap = split ? zones.findIndex((z, j) => z === 'upper' && !noLegs[j]) : -1;
+    if (swap >= 0) zones[swap] = zone;
+    zones[i] = 'upper';
+  });
   const seen: Partial<Record<DayFocus, number>> = {};
   return Object.fromEntries(
     strength.map((d, i) => {
-      const focus: DayFocus = split ? (split[i] ?? 'power_core') : 'full';
+      const focus = zones[i];
       const turn = seen[focus] ?? 0;
       seen[focus] = turn + 1;
       return [d.day, { focus, turn }];
@@ -270,7 +285,18 @@ const WEEK_INTENSITY: Partial<Record<number, Intensity[]>> = {
 const BEGINNER_FULL_DAYS = 3; // el principiante entrena fuerte hasta 3 días; los demás son de técnica
 const DAY_ORDER: DayConfig['day'][] = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
-export function dayIntensity(days: DayConfig[], day: DayConfig['day'], level: Level): Intensity {
+// Con otro deporte el mismo día, la Fuerza baja según cuándo va y cuán fuerte es (ver sportIntensityCap).
+const INTENSITY_ORDER: Intensity[] = ['light', 'moderate', 'intense'];
+export function dayIntensity(days: DayConfig[], day: DayConfig['day'], level: Level, now = new Date()): Intensity {
+  const base = plannedIntensity(days, day, level);
+  const cap = sportIntensityCap(
+    days.find((d) => d.day === day),
+    now,
+  );
+  return cap && INTENSITY_ORDER.indexOf(cap) < INTENSITY_ORDER.indexOf(base) ? cap : base;
+}
+
+function plannedIntensity(days: DayConfig[], day: DayConfig['day'], level: Level): Intensity {
   const strengthDays = days.filter((d) => d.active && d.blocks.main.enabled && !d.gentleStrength);
   const i = strengthDays.findIndex((d) => d.day === day);
   if (level === 'beginner' && i >= BEGINNER_FULL_DAYS) return 'light';
@@ -283,7 +309,7 @@ export function dayIntensity(days: DayConfig[], day: DayConfig['day'], level: Le
   // Nunca dos días intensos seguidos en el calendario: el segundo pasa a moderado.
   const prev = strengthDays.at(i - 1);
   if (intensity === 'intense' && i > 0 && prev && DAY_ORDER.indexOf(day) - DAY_ORDER.indexOf(prev.day) === 1) {
-    return dayIntensity(days, prev.day, level) === 'intense' ? 'moderate' : intensity;
+    return plannedIntensity(days, prev.day, level) === 'intense' ? 'moderate' : intensity;
   }
   return intensity;
 }

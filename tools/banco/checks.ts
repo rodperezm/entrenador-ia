@@ -4,10 +4,12 @@
 
 import { EXERCISES_BY_ID } from '@/data/exercises.seed';
 import type { CaseDay } from '@/aiCases/cases';
-import type { WorkoutSession } from '@/domain/schema';
+import type { DayOfWeek, WorkoutSession } from '@/domain/schema';
 import { painOf } from '@/domain/schema';
 import { wasTooHard } from '@/domain/progression';
 import type { Persona } from './personas';
+import { avoidsLegs, sportFlags, sportGripDay, sportName, activeSport } from '@/domain/sports';
+import { isArmAccessory } from '@/domain/strength';
 
 const DAY = 864e5;
 const nameOf = (id: string) => EXERCISES_BY_ID.get(id)?.name.es ?? id;
@@ -81,6 +83,25 @@ export function benchCheck(persona: Persona, history: WorkoutSession[], now: num
             out.push(`${d.day}: subió «${nameOf(e.id)}» de ${last.weightKg} a ${s.weightKg} kg pese a ${last.why}`);
           }
         }
+      }
+      // Otro deporte (ver domain/sports): lo que se evita, sin piernas y sin remate de brazos.
+      const cfg = persona.week.days.find((w) => w.day === d.day);
+      const flags = sportFlags(cfg, new Date(now));
+      const sport = activeSport(cfg, new Date(now));
+      const main = d.blocks
+        .filter((b) => b.type === 'main_strength')
+        .flatMap((b) => b.slots as { exerciseId: string; role?: string }[]);
+      for (const s of d.blocks.filter((b) => b.type !== 'cooldown').flatMap((b) => b.slots)) {
+        const e = EXERCISES_BY_ID.get(s.exerciseId);
+        const hit = e?.restrictionFlags.find((f) => flags.includes(f));
+        if (e && hit) out.push(`${d.day}: «${nameOf(e.id)}» el día de ${sportName(sport!).toLowerCase()} (se evita ${hit})`);
+      }
+      if (persona.week.days.length && avoidsLegs(persona.week.days, d.day as DayOfWeek, new Date(now))) {
+        const legs = main.filter((s) => ['squat', 'lunge', 'hinge'].includes(EXERCISES_BY_ID.get(s.exerciseId)?.movementPattern ?? ''));
+        if (legs.length) out.push(`${d.day}: piernas (${legs.map((s) => nameOf(s.exerciseId)).join(', ')}) un día que debía ir sin piernas por otro deporte`);
+      }
+      if (sportGripDay(cfg, new Date(now)) && main.some((s) => s.role === 'C' && isArmAccessory(EXERCISES_BY_ID.get(s.exerciseId)!))) {
+        out.push(`${d.day}: remate de brazos el día de ${sportName(sport!).toLowerCase()}`);
       }
       const fmt = d.finisher?.format;
       if (fmt && fmt !== 'normal') {

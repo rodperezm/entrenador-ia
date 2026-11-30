@@ -17,6 +17,7 @@ import { LADDER_LENGTH, ladderGuide, ladderOpen } from '@/domain/ladder';
 import { dayIntensity, focusGuide, strengthRole, weekFocus } from '@/domain/strength';
 import { leadPart, partBudgets, partCount } from '@/domain/timeBudget';
 import { DAY_PARTS, effectiveDay, isMobilityDay } from '@/domain/week';
+import { sportGuide } from '@/domain/sports';
 import {
   type BlockType,
   type Exercise,
@@ -211,6 +212,12 @@ export function buildAiRequest(
           const zone = weekFocus(week.days)[d.day];
           const guide = zone && focusGuide(zone.focus, zone.turn);
           return zone && guide ? { focus: zone.focus, focusGuide: guide } : {};
+        })(),
+        // Otro deporte ese día o en los vecinos (pádel, fútbol…): qué cambia en la Fuerza, en palabras.
+        // La zona y la exigencia ya vienen ajustadas en "focus" e "intensity".
+        ...(() => {
+          const guide = sportGuide(week.days, d.day);
+          return guide ? { sportGuide: guide } : {};
         })(),
         leadPart: leadPart({ ...d, active: true }),
         minutesByPart: Object.fromEntries(

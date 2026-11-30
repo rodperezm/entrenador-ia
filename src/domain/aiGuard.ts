@@ -29,6 +29,7 @@ import type {
   WorkoutSession,
 } from './schema';
 import { DAYS, type DayPart, effectiveDay, isMobilityDay } from './week';
+import { sportFlags } from './sports';
 
 // Última revisión de lo que entrega la IA. Ella elige, pero aquí se asegura lo que no
 // puede quedar a su criterio: ejercicios fijos del bloque, partes y orden del día, fuerza
@@ -345,6 +346,19 @@ export function guardAiPlan(plan: GeneratedWeekPlan, rawInput: GuardInput): Gene
     blocks = wanted
       .map((type) => blocks.find((b) => b.type === type) ?? rules?.blocks.find((b) => b.type === type))
       .filter((b): b is PlannedBlock => !!b);
+    // Otro deporte el mismo día: si la IA puso algo que ese deporte carga (brazos sobre la cabeza
+    // antes del pádel, por ejemplo), esa parte la arman las reglas.
+    const fromSport = sportFlags(cfg);
+    if (fromSport.length) {
+      // La elongación no carga: no se revisa.
+      const breaks = (b: PlannedBlock) =>
+        b.type !== 'cooldown' &&
+        b.slots.some((s) => exercises.find((e) => e.id === s.exerciseId)?.restrictionFlags.some((f) => fromSport.includes(f)));
+      if (blocks.some(breaks)) {
+        const rules = byRules();
+        blocks = blocks.map((b) => (breaks(b) ? (rules.blocks.find((r) => r.type === b.type) ?? b) : b));
+      }
+    }
     blocks = keepGentle(blocks, cfg, input, byRules);
     blocks = ensureShoulderPrep(blocks, cfg, input);
     blocks = ensureHingeDrill(blocks, cfg, input, cycle);

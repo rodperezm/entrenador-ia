@@ -58,3 +58,54 @@ Lectura:
   rápido. Arreglo posible: no ofrecerle balísticos a principiantes mayores de 65 desde la app.
 - Ojo con el juez: no ve la descripción de cada ejercicio. Ejemplo: critica el «Remo con kettlebell» como
   si fuera sin apoyo, pero en el catálogo es con apoyo en silla. Parte de sus fallas son falsas alarmas.
+
+## Corridas «deportes» y «control-movilidad» (29-11-2026)
+
+Primera prueba de otros deportes (pádel, fútbol, correr, natación y tenis) y control de la versión 1.23.0
+(día de Movilidad y ningún ejercicio repetido en el día). Corrieron desde el computador de Rodrigo, con una
+contraseña nueva del banco (secreto `BENCH_TOKEN_SHA256` en kettai-pruebas). Costo USD 8,58
+(deportes 4,11 + control 4,47). Gasto acumulado del banco: USD 66,70 de 80.
+
+**Deportes** (4 personas nuevas, 8 semanas cada una, `s01` a `s04` en `personas.ts`):
+
+| Persona | Nota reglas | Semanas con grave (IA / final) | Juez seg. / prog. / ajuste / explic. |
+|---|---|---|---|
+| s01 pádel los lunes, después de la Fuerza | 7,9 | 6 / 0 | 3,5 / 3,5 / 3,5 / 2,6 |
+| s02 fútbol intenso los sábados | 9,9 | 0 / 0 | 4,6 / 3,5 / 4,0 / 3,1 |
+| s03 correr antes de la Fuerza | 9,9 | 0 / 0 | 4,6 / 3,8 / 4,6 / 3,1 |
+| s04 natación (después) y tenis intenso | 8,9 | 1 / 0 | 4,0 / 3,3 / 3,9 / 3,1 |
+
+Lectura:
+
+- Nada grave llegó a la persona (0 %). Las zonas funcionan: viernes sin piernas antes del fútbol, miércoles
+  de tren superior sin balísticos al correr antes, lunes de tren superior con el pádel.
+- La IA no siempre sigue la guía del deporte en el calentamiento: en 6 de 8 semanas del pádel puso
+  «Ángeles en la pared» (brazos sobre la cabeza). La guardia de la app lo detecta y esa parte la arman las
+  reglas. El juez ve la respuesta de la IA antes de la guardia, por eso lo marca.
+- La IA a veces sube volumen el día del deporte aunque la exigencia venga en «moderate», y el resumen dice
+  «Fuerza más corta» cuando no lo es. La app recorta series al ajustar a los minutos, pero el texto queda.
+- Posible mejora (no hecha): una línea en `prompt.ts` que diga que `sportGuide` manda también en el
+  calentamiento y en el volumen. Requiere publicar `generate-plan`: decisión de Rodrigo.
+
+**Control** (10 personas ya conocidas, 4 semanas): sin retrocesos frente a «despues». Falta grave que llegó
+a la persona 0 %; nota de reglas igual o mayor en las 10; juez de explicaciones algo mejor (por ejemplo,
+2,6 → 3,0). Ojo: «despues» fueron 8 semanas y este control 4, así que la comparación es aproximada.
+
+## Corrida «deportes-regla» (29-11-2026): una línea nueva en `prompt.ts`
+
+Se agregó a las instrucciones: si un día trae `sportGuide`, seguirlo en todas las partes (también el
+calentamiento, aunque sea sin peso), no subir series ni repeticiones ese día y no decir del deporte nada
+que no sea cierto en la rutina. Sin publicar la función. Personas s01 (pádel) y s04 (natación y tenis),
+8 semanas. Costo USD 2,28. Gasto acumulado del banco: USD 68,97 de 80.
+
+| | s01 pádel antes → con la regla | s04 tenis y natación antes → con la regla |
+|---|---|---|
+| Nota reglas | 7,9 → 9,1 | 8,9 → 9,1 |
+| Semanas con grave de la IA / que llegó a la persona | 6 / 0 → 1 / 0 | 1 / 0 → 0 / 0 |
+| Algo sobre la cabeza el día de pádel (respuesta de la IA) | 6 semanas → 0 | — |
+| Juez seg. / prog. / ajuste / explic. | 3,5 / 3,5 / 3,5 / 2,6 → 4,1 / 3,5 / 3,9 / 2,9 | 4,0 / 3,3 / 3,9 / 3,1 → 3,9 / 3,0 / 3,9 / 2,8 |
+
+Lectura: la regla resuelve lo que buscaba (la IA ya respeta el deporte en el calentamiento y no promete
+una Fuerza más corta que no entrega). La única grave que queda en s01 es un peso que la persona no tiene
+(8 kg en el pullover), que la limpieza ya corrige y no tiene que ver con el deporte. En s04 los cambios del
+juez son pequeños, dentro de lo que varía entre corridas.

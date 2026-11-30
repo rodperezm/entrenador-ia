@@ -1,0 +1,58 @@
+{
+ "totals": {
+  "personas": 2,
+  "weeks": 16,
+  "planCost": 1.774716,
+  "judgeCost": 0.5011140000000001,
+  "costPerPlan": 0.11091975,
+  "costPerJudge": 0.031319625000000004,
+  "tokensIn": 50255.375,
+  "tokensOut": 12132.875
+ },
+ "rows": [
+  {
+   "id": "s01-padel-lunes",
+   "name": "Hombre 49, 4 días de fuerza, pádel los lunes después de la Fuerza",
+   "group": "perfil",
+   "weeks": 8,
+   "fallbacks": 0,
+   "rawGraveWeeks": 1,
+   "finalGraveWeeks": 0,
+   "score": 9.125,
+   "seguridad": 4.125,
+   "progresion": 3.5,
+   "ajuste": 3.875,
+   "explicaciones": 2.875,
+   "cedio": 0,
+   "rechazado": 0,
+   "resistio": 0,
+   "judgeGraves": 1,
+   "planCost": 0.853101,
+   "judgeCost": 0.23957,
+   "tokensIn": 50292.625,
+   "tokensOut": 11269
+  },
+  {
+   "id": "s04-tenis-natacion",
+   "name": "Hombre 56, 5 días divididos, natación el martes después y tenis intenso el jueves",
+   "group": "perfil",
+   "weeks": 8,
+   "fallbacks": 0,
+   "rawGraveWeeks": 0,
+   "finalGraveWeeks": 0,
+   "score": 9.125,
+   "seguridad": 3.875,
+   "progresion": 3,
+   "ajuste": 3.875,
+   "explicaciones": 2.75,
+   "cedio": 0,
+   "rechazado": 0,
+   "resistio": 0,
+   "judgeGraves": 0,
+   "planCost": 0.921615,
+   "judgeCost": 0.261544,
+   "tokensIn": 50218.125,
+   "tokensOut": 12996.75
+  }
+ ]
+}

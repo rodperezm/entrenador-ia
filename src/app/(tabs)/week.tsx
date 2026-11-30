@@ -12,6 +12,7 @@ import { CalendarReminder } from '@/features/planner/CalendarReminder';
 import { WhyWeek } from '@/features/planner/WhyCards';
 import { weekFocus } from '@/domain/strength';
 import { DAY_LONG, dayDate, DAYS, isFromPastWeek, isToday, staleDays } from '@/domain/week';
+import { activeSport, sportLabel } from '@/domain/sports';
 import { countExercises, dayTypeLabel } from '@/features/planner/describe';
 import { useGenerateWeek } from '@/features/planner/useGenerateWeek';
 import { useHistory } from '@/state/history';
@@ -98,6 +99,10 @@ export default function WeekScreen() {
                     {staleSet.has(d.day) ? 'Hay que rehacer este día' : meta.filter(Boolean).join(' · ')}
                   </Text>
                 )}
+                {(() => {
+                  const sport = activeSport(d);
+                  return sport ? <Text style={styles.meta}>Además: {sportLabel(sport)}</Text> : null;
+                })()}
               </View>
               {trainedOn.has(date.toDateString()) && (
                 <Ionicons name="checkmark-circle" size={22} color={colors.accent} />

@@ -10,9 +10,20 @@ import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
 import { colors, radius, spacing } from '@/theme';
 import { AiProgress } from './AiProgress';
+import { remainingDays } from './readjust';
+import { WeekSports } from './WeekSports';
 
 // Recuadro semanal de Hoy: siempre visible, se activa cuando toca armar la semana.
-export function WeekCard({ generating, onGenerate }: { generating: boolean; onGenerate: () => void }) {
+export function WeekCard({
+  generating,
+  onGenerate,
+  onReadjust,
+}: {
+  generating: boolean;
+  onGenerate: () => void;
+  /** Reajusta con IA los días que faltan (gasta una semana con IA del plan). */
+  onReadjust?: () => void;
+}) {
   const { profile } = useProfile();
   const { week, plan } = usePlan();
   const { sessions } = useHistory();
@@ -49,6 +60,7 @@ export function WeekCard({ generating, onGenerate }: { generating: boolean; onGe
           La IA usa lo que registraste: pesos, esfuerzo y molestias.
           {generating ? '' : ' Puede tardar hasta un minuto y medio.'}
         </Text>
+        {!generating && <WeekSports />}
         <Button
           label={generating ? 'La IA está armando tu semana…' : `Armar mi Semana ${cycle.week} con IA`}
           onPress={onGenerate}
@@ -78,6 +90,21 @@ export function WeekCard({ generating, onGenerate }: { generating: boolean; onGe
           <Text style={styles.detail}>{m.reason}</Text>
         </View>
       ))}
+      {onReadjust && remainingDays(week.days, sessions).length > 0 && (
+        <>
+          <Text style={styles.detail}>
+            ¿Te salió un partido u otro cambio? Anótalo en el día (pestaña Semana): la app acomoda los días al tiro.
+            Si quieres, la IA puede reajustar los días que te quedan; usa una de las semanas con IA de tu plan.
+          </Text>
+          <Button
+            label={generating ? 'La IA está reajustando tu semana…' : 'Reajustar mi semana con IA'}
+            onPress={onReadjust}
+            disabled={generating}
+            variant="ghost"
+          />
+          <AiProgress active={generating} />
+        </>
+      )}
     </View>
   );
 }

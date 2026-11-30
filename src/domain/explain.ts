@@ -7,6 +7,7 @@ import type { DayConfig, DayPlan, Exercise, ExerciseSlot, LocalProfile, WorkoutS
 import { weightLabel } from './sides';
 import { anchorIds, type DayFocus, FOCUS_LABEL, type Intensity, isArmAccessory, weekFocus } from './strength';
 import { DAY_LONG, effectiveDay, isMobilityDay } from './week';
+import { sportGuide } from './sports';
 
 // Por qué la semana y el día son como son. Lo arma la app con los datos reales (semana del ciclo,
 // lo que hizo la última vez, lo que trabaja cada día), así nunca dice algo que no pasó.
@@ -247,6 +248,8 @@ export function explainDay(input: {
   weekMixed?: boolean;
   /** Zona del día cuando la Fuerza de la semana va dividida. */
   focus?: DayFocus;
+  /** La semana completa: para explicar otro deporte ese día o en los vecinos. */
+  weekDays?: DayConfig[];
 }): string[] {
   const { dayPlan, profile } = input;
   const cfg = effectiveDay(input.cfg, profile.conditions.length > 0);
@@ -256,6 +259,8 @@ export function explainDay(input: {
   const ex = (s: ExerciseSlot) => byId.get(s.exerciseId);
   const main = block('main_strength');
   const lines: string[] = [];
+  const sport = input.weekDays ? sportGuide(input.weekDays, cfg.day) : null;
+  if (sport) lines.push(sport);
 
   const focus = !cfg.gentleStrength && main.length ? (input.focus ?? 'full') : 'full';
   if (focus !== 'full') lines.push(FOCUS_NOTE[focus]);

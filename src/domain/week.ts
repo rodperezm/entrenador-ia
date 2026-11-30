@@ -352,7 +352,9 @@ const hashOf = (value: unknown) => {
 export const configHash = (week: WeekConfig, profileUpdatedAt: string) => hashOf({ week, profileUpdatedAt });
 // La zona del día (tren inferior, superior...) depende de cuántos días de Fuerza tiene la semana:
 // si eso cambia, la rutina del día ya no corresponde. En cuerpo completo la huella es la de siempre.
-export const dayConfigHash = (cfg: DayConfig, profileUpdatedAt: string, week?: WeekConfig) => {
+// Los campos van en el orden en que quedan al leer la semana guardada: así la huella no cambia al recargar.
+export const dayConfigHash = (raw: DayConfig, profileUpdatedAt: string, week?: WeekConfig) => {
+  const cfg = inSavedOrder(raw);
   const zone = week ? weekFocus(week.days)[cfg.day] : undefined;
   return zone && zone.focus !== 'full' ? hashOf({ cfg, profileUpdatedAt, zone }) : hashOf({ cfg, profileUpdatedAt });
 };

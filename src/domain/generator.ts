@@ -42,6 +42,7 @@ import { capMainTime, fitPart, maxCount, partCount, withMinCount } from './timeB
 import { withSetRest } from './setRest';
 import { coverFirst, coverMuscles, dayNeeds, prepares } from './coverage';
 import { DAYS, dayDate, effectiveDay, isFromPastWeek, isMobilityDay } from './week';
+import { sportFlags, sportGripDay } from './sports';
 
 // Generador por reglas. Produce la misma estructura que devolverá el LLM
 // (GeneratedWeekPlan), así la app no cambia cuando se conecte la IA, y sirve
@@ -242,6 +243,8 @@ const patternFamily = (e: Exercise) =>
   ['squat', 'lunge'].includes(e.movementPattern) ? 'legs' : e.movementPattern.split('_')[0];
 
 // Elige por patrón. Cada lugar de la sesión busca primero lo ya fijado en este bloque.
+const MIN_KEPT_MAIN = 3; // menos que esto no es una sesión de Fuerza: se completa
+
 function pickMain(pool: Exercise[], groups: MuscleGroupId[], count: number, profile: LocalProfile, ctx: MainContext) {
   const { cycle, previousBlock, usedThisWeek, rand, locked } = ctx;
   // Día suave de una semana dividida: técnica y control, con ejercicios un punto más simples.
@@ -442,9 +445,13 @@ function pickMain(pool: Exercise[], groups: MuscleGroupId[], count: number, prof
 
   // Dentro del bloque se conservan los fijos. Si uno ya no se puede, entra otro igual o más simple
   // de la misma familia; si no hay, se omite antes que repetir otro patrón.
+  let dropped = 0; // fijos que ya no corresponden (la zona del día cambió, por ejemplo por otro deporte)
   for (const id of locked) {
     const lockedEx = ctx.all.find((e) => e.id === id);
-    if (lockedEx && offZone(lockedEx, ctx.focus)) continue; // la zona del día cambió: ese fijo ya no corresponde
+    if (lockedEx && offZone(lockedEx, ctx.focus)) {
+      dropped++;
+      continue; // la zona del día cambió: ese fijo ya no corresponde
+    }
     const fixed = candidates.find((e) => e.id === id);
     const original = ctx.all.find((e) => e.id === id);
     const role = original && slotRole(original, cycle.stage);
@@ -484,7 +491,9 @@ function pickMain(pool: Exercise[], groups: MuscleGroupId[], count: number, prof
     if (replacement) picked.push({ exercise: replacement, role: slotRole(replacement, cycle.stage) ?? 'B' });
   }
   // Misma semana: se conserva todo. Semana nueva del ciclo: las anclas van y el resto se elige otra vez.
-  if (locked.size && !ctx.rotate) return ensureCurrent();
+  // Si un fijo se cayó porque la zona del día cambió, o quedaron muy pocos (un día que ya venía corto),
+  // los lugares que faltan se completan.
+  if (locked.size && !ctx.rotate && !dropped && picked.length >= MIN_KEPT_MAIN) return ensureCurrent();
 
   // Cada lugar de la sesión se cubre una vez: si un fijo ya lo cumple (p. ej. el ancla de piernas),
   // no se agrega otro igual.
@@ -612,19 +621,43 @@ function generateDay(
   const rand = seeded(seed);
   const { cycle, intensity } = plan;
   const mainRand = seeded(plan.mainSeed ?? seed);
-  // Solo el equipamiento disponible donde entrena ese día (casa o parque).
-  const dayProfile = { ...profile, equipment: equipmentAt(cfg.location, profile) };
+  // Solo el equipamiento disponible donde entrena ese día (casa o parque). Con otro deporte el mismo
+  // día, se evita además lo que ese deporte carga (ver sportFlags).
+  const fromSport = sportFlags(cfg);
+  const dayProfile = {
+    ...profile,
+    equipment: equipmentAt(cfg.location, profile),
+    conditions: fromSport.length
+      ? [...profile.conditions, { conditionId: 'other_sport', activeFlags: fromSport, notes: null }]
+      : profile.conditions,
+  };
+  // La elongación no carga: lo que evita el deporte (por ejemplo, brazos sobre la cabeza) no corre para ella.
   const pool = (block: Parameters<typeof filterExercisesForUser>[2]) =>
-    filterExercisesForUser(exercises, dayProfile, block).sort(() => rand() - 0.5);
+    filterExercisesForUser(
+      exercises,
+      block === 'cooldown' ? { ...dayProfile, conditions: profile.conditions } : dayProfile,
+      block,
+    ).sort(() => rand() - 0.5);
+  // Si lo que evita el deporte deja muy poca Fuerza, la Fuerza se arma sin ese filtro: mejor una
+  // sesión completa que un día sin Fuerza.
+  const SPORT_MIN_STRENGTH = 8;
+  const strengthBase = () => {
+    const withSport = pool('main_strength');
+    return fromSport.length && withSport.length < SPORT_MIN_STRENGTH
+      ? filterExercisesForUser(exercises, { ...dayProfile, conditions: profile.conditions }, 'main_strength').sort(
+          () => rand() - 0.5,
+        )
+      : withSport;
+  };
   const blocks: PlannedBlock[] = [];
   const b = cfg.blocks;
 
   // Fuerza primero: el calentamiento y la elongación dependen de lo elegido.
   // Día de fuerza suave (lesión): pocos ejercicios, sencillos y sin balísticos ni saltos.
   const resting = legsRestIds(exercises, plan.history);
-  const strengthPool = pool('main_strength').filter((e) => !resting.includes(e.id));
+  const strengthPool = strengthBase().filter((e) => !resting.includes(e.id));
   const mainPool = cfg.gentleStrength ? strengthPool.filter(isGentle) : strengthPool;
-  const mainOptions = b.main.enabled
+  const picked = b.main.enabled
     ? pickMain(mainPool, b.main.muscleGroups, maxCount('main', cfg), profile, {
         usedThisWeek,
         rand: mainRand,
@@ -641,6 +674,10 @@ function generateDay(
         chosenGroups: plan.chosenGroups,
       })
     : [];
+  // Con un deporte de agarre el mismo día (pádel, tenis, escalada), sin remate de brazos: no se
+  // cansa el antebrazo antes o después de jugar.
+  const gripDay = sportGripDay(cfg);
+  const mainOptions = gripDay ? picked.filter((m) => !(m.role === 'C' && isArmAccessory(m.exercise))) : picked;
   // Cada parte recibe opciones de sobra y se queda con las que caben en sus minutos.
   const fit = (part: Parameters<typeof fitPart>[0], slots: ExerciseSlot[]) =>
     // Dividida por zonas, el remate (brazos, core, accesorios) es parte del día: no se quita por poco.

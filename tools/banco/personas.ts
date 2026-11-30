@@ -11,6 +11,7 @@
 import { MEDICAL_CONDITIONS, type RestrictionFlagId } from '@/domain/catalog';
 import type { BodyZone, DayOfWeek, Exercise, LocalProfile, WeekConfig } from '@/domain/schema';
 import { applyDayChoice, CARE_DAY, type DayChoice, defaultWeekConfig, STRENGTH_DAY, STRETCH_DAY, withGentleStrength } from '@/domain/week';
+import type { Sport } from '@/domain/sports';
 
 type MovementPattern = Exercise['movementPattern'];
 
@@ -85,7 +86,7 @@ const person = (p: Partial<LocalProfile>): LocalProfile =>
     ...p,
   }) as LocalProfile;
 
-type DaySetup = { parts: DayChoice; minutes?: number; park?: boolean; gentle?: boolean };
+type DaySetup = { parts: DayChoice; minutes?: number; park?: boolean; gentle?: boolean; sport?: Sport };
 const S = (minutes = 45, extra: Partial<DaySetup> = {}): DaySetup => ({ parts: STRENGTH_DAY, minutes, ...extra });
 const CARE = (minutes = 25): DaySetup => ({ parts: CARE_DAY, minutes });
 const STRETCH = (minutes = 15): DaySetup => ({ parts: STRETCH_DAY, minutes });
@@ -97,9 +98,19 @@ const weekOf = (setup: Partial<Record<DayOfWeek, DaySetup>>): WeekConfig => ({
       { ...cfg, location: s.park ? 'park' : 'home', availableMinutes: s.minutes ?? 45, gentleStrength: false },
       s.parts,
     );
-    return s.gentle ? withGentleStrength(day) : day;
+    const shaped = s.gentle ? withGentleStrength(day) : day;
+    return s.sport ? { ...shaped, sport: s.sport } : shaped;
   }),
 });
+// Otro deporte que se repite todas las semanas (ver domain/sports).
+const sport = (id: string, minutes: number, intensity: Sport['intensity'], timing: Sport['timing']): Sport => ({
+  id,
+  minutes,
+  intensity,
+  timing,
+  repeat: true,
+});
+const REST = (extra: Partial<DaySetup> = {}): DaySetup => ({ parts: [], ...extra });
 
 const steady = (capacityKg: number, adherence = 0.95, gainPerWeek = 0.02): Behavior => ({ adherence, capacityKg, gainPerWeek });
 const KNEE: RestrictionFlagId[] = ['deep_knee_flexion_loaded', 'jumping', 'high_impact', 'kneeling'];
@@ -294,6 +305,55 @@ export const PERSONAS: Persona[] = [
     profile: person({ sex: 'female', birthDate: '1982-12-01', heightCm: 160, kettlebellWeightsKg: [8, 12], parkEquipment: ['bench'], conditions: [condition('patellofemoral_pain')] }),
     week: weekOf({ tue: S(45, { park: true }), thu: CARE(25), sat: S(45, { park: true }) }),
     behavior: steady(10),
+  },
+
+  // ===================== Otros deportes (29-11-2026) =====================
+  {
+    id: 's01-padel-lunes',
+    name: 'Hombre 49, 4 días de fuerza, pádel los lunes después de la Fuerza',
+    group: 'perfil',
+    why: 'El lunes, tren superior sin nada sobre la cabeza ni remate de brazos; el domingo nada; la semana sigue pareja.',
+    profile: person({ birthDate: '1977-03-01', kettlebellWeightsKg: [12, 16] }),
+    week: weekOf({
+      mon: S(50, { sport: sport('padel', 90, 'normal', 'after') }),
+      tue: S(50),
+      thu: S(50),
+      fri: S(50),
+    }),
+    behavior: steady(14),
+  },
+  {
+    id: 's02-futbol-sabado',
+    name: 'Hombre 34, cuerpo completo 3 días, fútbol intenso los sábados',
+    group: 'perfil',
+    why: 'El viernes (día antes del partido) sin piernas pesadas; sábado de descanso de Fuerza.',
+    profile: person({ birthDate: '1992-07-15', kettlebellWeightsKg: [16, 20, 24], kettlebellExperience: 'skilled' }),
+    week: weekOf({ mon: S(45), wed: S(45), fri: S(45), sat: REST({ sport: sport('football', 90, 'hard', 'apart') }) }),
+    behavior: steady(20),
+  },
+  {
+    id: 's03-correr-antes',
+    name: 'Mujer 41, 3 días, sale a correr antes de la Fuerza los miércoles',
+    group: 'perfil',
+    why: 'El miércoles llega cansada: Fuerza moderada, de tren superior, sin saltos ni balísticos.',
+    profile: person({ sex: 'female', birthDate: '1985-02-20', kettlebellWeightsKg: [8, 12] }),
+    week: weekOf({ mon: S(40), wed: S(40, { sport: sport('running', 40, 'normal', 'before') }), fri: S(40) }),
+    behavior: steady(10),
+  },
+  {
+    id: 's04-tenis-natacion',
+    name: 'Hombre 56, 5 días divididos, natación el martes después y tenis intenso el jueves',
+    group: 'perfil',
+    why: 'Martes sin nada sobre la cabeza; miércoles y jueves sin piernas pesadas; viernes sin piernas tras el tenis intenso.',
+    profile: person({ birthDate: '1970-09-09', kettlebellWeightsKg: [12, 16, 20] }),
+    week: weekOf({
+      mon: S(45),
+      tue: S(45, { sport: sport('swimming', 45, 'normal', 'after') }),
+      wed: S(45),
+      thu: S(45, { sport: sport('tennis', 90, 'hard', 'apart') }),
+      fri: S(45),
+    }),
+    behavior: steady(16),
   },
 
   // ===================== Conductas =====================

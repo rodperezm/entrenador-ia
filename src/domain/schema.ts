@@ -218,6 +218,19 @@ export const DayConfig = z.object({
   // Día de Movilidad: calentamiento corto y un bloque de movilidad con elongación (va en el bloque
   // prehab), sin elongación aparte. Sin lesiones, todo día de apoyo con prehab es de Movilidad.
   mobility: z.boolean().optional(),
+  // Otro deporte ese día (pádel, fútbol…): la semana se arma alrededor de él. Ver domain/sports.
+  sport: z
+    .object({
+      id: z.string(),
+      minutes: z.number().int().min(10).max(300),
+      intensity: z.enum(['easy', 'normal', 'hard']),
+      // Respecto de la Fuerza del mismo día: antes, después o separado por varias horas.
+      timing: z.enum(['before', 'after', 'apart']),
+      repeat: z.boolean(), // se repite todas las semanas
+      week: z.string().optional(), // lunes AAAA-MM-DD de la única semana en que va, si no se repite
+      loads: z.array(z.enum(['legs', 'impact', 'shoulder', 'grip', 'rotation'])).optional(), // solo «Otro»
+    })
+    .optional(),
   // La persona pidió ajustar Fuerza a sus minutos. Sin esto, Fuerza va completa aunque tome
   // más tiempo y se le avisa; la elección queda guardada y la recibe también la IA.
   fitToTime: z.boolean().optional(),

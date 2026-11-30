@@ -39,7 +39,7 @@ export default function TodayScreen() {
   const { week, plan } = usePlan();
   const { sessions } = useHistory();
   const { enabled: syncEnabled, status: syncStatus } = useSync();
-  const { generate, generating, notice } = useGenerateWeek();
+  const { generate, readjust, generating, notice } = useGenerateWeek();
   const online = useOnline();
   const { generate: generateOnOpen } = useLocalSearchParams<{ generate?: string }>();
   const generatedOnOpen = useRef(false);
@@ -146,7 +146,7 @@ export default function TodayScreen() {
       <UnfinishedWorkoutCard />
       <PainFollowUpCard />
       <TodayCard generating={generating} onGenerate={generate} />
-      <WeekCard generating={generating} onGenerate={generate} />
+      <WeekCard generating={generating} onGenerate={generate} onReadjust={readjust} />
       <KettlebellAdviceCard />
 
       {stale && !pendingWeek && (

@@ -52,6 +52,37 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.24.0 · 30 de noviembre de 2026
+
+Otros deportes: la semana de Fuerza se arma alrededor del pádel, el fútbol o lo que la persona juegue.
+
+**Qué cambia para la persona**
+
+- En «Semana», al ajustar un día, aparece «¿Otro deporte este día?». Se elige entre 15 deportes (pádel, fútbol, correr, ciclismo, tenis, natación…) o «Otro», con minutos, qué tan fuerte (suave, normal o intenso), cuándo respecto de la Fuerza (antes, después o separado) y si se repite todas las semanas o solo esa.
+- La Fuerza se acomoda: el día del deporte y el día antes van sin piernas (y el día después, si fue intenso); con el deporte antes o después, la Fuerza baja de exigencia y evita lo que el deporte carga (por ejemplo, nada sobre la cabeza antes del pádel). Con pádel, tenis o escalada, sin remate de brazos ese día.
+- Al anotar un deporte, la app rehace al tiro ese día y los vecinos que cambian, sin gastar IA.
+- En «Hoy», antes de «Armar mi semana con IA», aparece «¿Tienes algún deporte esta semana?» con los que ya están.
+- Con la semana armada, el botón «Reajustar mi semana con IA» rehace solo los días que faltan. Gasta una de las semanas con IA del plan; si no quedan, avisa y la semana queda como está.
+- Arreglo: al rehacer un día cuya zona cambió (por ejemplo, de tren inferior a superior), ya no quedan solo dos ejercicios de Fuerza: la sesión se completa.
+
+**Qué cambia por dentro**
+
+- App: `src/domain/sports.ts` (catálogo por marcas de carga, `activeSport`, `avoidsLegs`, `sportFlags`, `sportIntensityCap`, `sportGripDay`, `sportGuide`); `DayConfig.sport`; `weekFocus` intercambia zonas y `dayIntensity` aplica el tope; el generador filtra lo que el deporte carga (no en la elongación) y, si eso deja menos de 8 de Fuerza, lo ignora; `pickMain` completa la sesión si un fijo se cae o quedan menos de 3. Pantallas: `SportSection`, `WeekSports`, `WeekCard`, día y semana; `neighbors.ts` y `readjust.ts`.
+- `dayConfigHash` ordena los campos como al leer la semana guardada (la huella no cambia al recargar).
+- IA: `aiRequest` manda `sportGuide` por día; `aiGuard` rehace con reglas la parte que no respete lo que se evita. En `prompt.ts`, una regla nueva «Otro deporte»: la IA sigue la guía también en el calentamiento y no sube series ese día. Función `generate-plan` publicada en pruebas y producción.
+- Banco de pruebas: 4 personas con deporte (`s01` a `s04`), revisión automática del deporte y ruta de carpetas arreglada para Windows. Corridas «deportes», «control-movilidad» y «deportes-regla» (USD 10,86); resultados en `docs/banco-resultados.md`.
+- Pruebas nuevas en `tests/sports.test.ts` y `tests/readjust.test.ts` (200 en total).
+- Sin cambios en la base de datos.
+
+**Notas para quien siga el trabajo**
+
+- El agarre no se prohíbe como movimiento: casi todo con kettlebell lo usa y dejaba el día sin Fuerza. Va solo como indicación a la IA y como «sin remate de brazos».
+- Un deporte puntual guarda el lunes de su semana (`week`) y deja de contar la semana siguiente; uno que se repite no tiene fecha.
+- «Reajustar» no necesita cambios en Supabase: el límite lo pone `reserve_ai_generation` con el plan de cada persona (panel).
+- La contraseña del banco ahora vive en `tools/banco/.token` del computador de Rodrigo; su huella está en el secreto `BENCH_TOKEN_SHA256` de kettai-pruebas.
+- Pendiente posible: armar la semana siguiente desde el domingo en la tarde (hoy el botón aparece a la medianoche).
+- Vuelta atrás: publicar la app y la función desde `v1.23.0`. Los deportes guardados en la semana se ignoran (el campo `sport` no lo conoce la versión anterior).
+
 ### 1.23.0 · 29 de noviembre de 2026
 
 Día de Movilidad nuevo, también para quien tiene una lesión, y ningún ejercicio repetido en el mismo día.
