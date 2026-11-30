@@ -1,3 +1,4 @@
+import { clockDate } from './clock';
 import type { Exercise, LocalProfile } from './schema';
 
 // El perfil separa dos cosas que antes iban juntas en «nivel»:
@@ -40,3 +41,16 @@ export const learningKettlebell = (p: Who) =>
 
 /** La semana de máxima intensidad no sube de pesa: manda la técnica (por condición o por experiencia). */
 export const techniqueFirst = (p: Who) => p.level === 'beginner' || p.kettlebellExperience === 'none';
+
+// Principiante (condición física) y mayor de 65: sin balísticos (swing, clean, snatch, saltos), ni en
+// las reglas ni en lo que se le ofrece a la IA, y su fila técnica salta los pasos con impulso. Decidido
+// con Rodrigo el 30-11-2026: el banco de pruebas mostró que la IA se los ponía a un principiante de 70.
+export const SENIOR_AGE = 65;
+
+function ageOn(birth: string, today: Date) {
+  const md = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return today.getFullYear() - Number(birth.slice(0, 4)) - (md < birth.slice(5, 10) ? 1 : 0);
+}
+
+export const noBallistics = (p: Pick<LocalProfile, 'level'> & { birthDate?: string | null }, today = clockDate()) =>
+  p.level === 'beginner' && !!p.birthDate && ageOn(p.birthDate, today) > SENIOR_AGE;

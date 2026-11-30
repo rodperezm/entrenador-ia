@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EXERCISES, EXERCISES_BY_ID } from '@/data/exercises.seed';
 import { cycleInfo } from '@/domain/cycle';
 import { type ExerciseProgress, progressSummary } from '@/domain/progress';
+import { noBallistics } from '@/domain/experience';
 import { LADDER, ladderNextNote } from '@/domain/ladder';
 import { anchorIds } from '@/domain/strength';
 import { fmtDayDate } from '@/domain/week';
@@ -146,7 +147,7 @@ export default function ProgressScreen() {
           <Text style={styles.rowTitle}>
             Paso {cycle.stage} de {LADDER.length} · {stageName(cycle.stage)}
           </Text>
-          <Text style={styles.note}>{ladderNextNote(cycle.stage)}</Text>
+          <Text style={styles.note}>{ladderNextNote(cycle.stage, !!profile && noBallistics(profile))}</Text>
           <Link href="/camino" style={styles.link}>
             Ver tu camino: los 15 pasos ›
           </Link>

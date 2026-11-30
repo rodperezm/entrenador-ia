@@ -4,7 +4,8 @@ import { Fragment } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LADDER_CARDS, LADDER_RULES, LADDER_STAGES, ladderEarnText } from '@/content/ladderGuide';
 import { cycleInfo } from '@/domain/cycle';
-import { LADDER } from '@/domain/ladder';
+import { noBallistics, SENIOR_AGE } from '@/domain/experience';
+import { LADDER, ladderNextNote, nextLadderStep, stepInPlan } from '@/domain/ladder';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
@@ -17,13 +18,23 @@ export default function LadderScreen() {
   const { week } = usePlan();
   const { sessions } = useHistory();
   const step = profile ? cycleInfo(sessions, profile, week.days).stage : null;
+  // Principiante mayor de 65: los pasos con impulso no van en su plan.
+  const noImpulse = profile ? noBallistics(profile) : false;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.lead}>
-        15 pasos, de la bisagra al snatch. Avanzas cuando dominas la técnica de cada uno, a tu ritmo y sin
-        saltarte ninguno.
-      </Text>
+      {noImpulse ? (
+        <Text style={styles.lead}>
+          15 pasos, de la bisagra al snatch. Como estás partiendo y tienes más de {SENIOR_AGE} años, tu camino
+          salta los pasos con impulso (swing, clean y snatch) y termina en la levantada turca. Avanzas cuando
+          dominas la técnica de cada uno, a tu ritmo.
+        </Text>
+      ) : (
+        <Text style={styles.lead}>
+          15 pasos, de la bisagra al snatch. Avanzas cuando dominas la técnica de cada uno, a tu ritmo y sin
+          saltarte ninguno.
+        </Text>
+      )}
       {step != null && (
         <View style={styles.youAre}>
           <Text style={styles.youAreText}>
@@ -36,12 +47,15 @@ export default function LadderScreen() {
         const n = i + 1;
         const stage = LADDER_STAGES.find((x) => x.from === n);
         const card = LADDER_CARDS[i];
-        const done = step != null && n < step;
+        const outOfPlan = !stepInPlan(n, noImpulse);
+        const done = step != null && n < step && !outOfPlan;
         const current = step === n;
         return (
           <Fragment key={s.name}>
             {stage && <Text style={styles.stage}>{stage.name}</Text>}
-            <View style={[styles.card, current && styles.cardCurrent, step != null && n > step && styles.cardAhead]}>
+            <View
+              style={[styles.card, current && styles.cardCurrent, ((step != null && n > step) || outOfPlan) && styles.cardAhead]}
+            >
               <View style={styles.cardHead}>
                 <View style={[styles.badge, (done || current) && styles.badgeOn]}>
                   {done ? (
@@ -53,6 +67,7 @@ export default function LadderScreen() {
                 <View style={styles.cardTitle}>
                   <Text style={styles.name}>{s.name}</Text>
                   {current && <Text style={styles.tag}>Tu paso</Text>}
+                  {outOfPlan && <Text style={styles.tag}>No va en tu plan</Text>}
                 </View>
               </View>
               <Text style={styles.body}>
@@ -63,10 +78,12 @@ export default function LadderScreen() {
                 <Text style={styles.label}>Clave: </Text>
                 {card.cue}
               </Text>
-              <Text style={styles.body}>
-                <Text style={styles.label}>{n === LADDER.length ? 'Al final: ' : 'Siguiente paso: '}</Text>
-                {ladderEarnText(n)}
-              </Text>
+              {!outOfPlan && (
+                <Text style={styles.body}>
+                  <Text style={styles.label}>{nextLadderStep(n, noImpulse) == null ? 'Al final: ' : 'Siguiente paso: '}</Text>
+                  {noImpulse && nextLadderStep(n, noImpulse) == null ? ladderNextNote(n, true) : ladderEarnText(n)}
+                </Text>
+              )}
               <Link href={{ pathname: '/exercise/[id]', params: { id: s.ids[0] } }} style={styles.link}>
                 Ver el ejercicio y su video ›
               </Link>

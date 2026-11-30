@@ -1,6 +1,6 @@
 import { clockDate } from './clock';
 import type { DayConfig, LocalProfile, WorkoutSession } from './schema';
-import { learningKettlebell, startStage, techniqueFirst } from './experience';
+import { learningKettlebell, noBallistics, startStage, techniqueFirst } from './experience';
 import { ladderStep, SWING_2H_STEP } from './ladder';
 import { dayDate } from './week';
 
@@ -110,11 +110,12 @@ export function markDeload(history: WorkoutSession[], days: DayConfig[], today =
 // `who`: el perfil (condición y experiencia con kettlebell) o, por compatibilidad, solo el nivel.
 export function cycleInfo(
   history: WorkoutSession[],
-  who: LocalProfile['level'] | Pick<LocalProfile, 'level' | 'kettlebellExperience'>,
+  who: LocalProfile['level'] | (Pick<LocalProfile, 'level' | 'kettlebellExperience'> & { birthDate?: string | null }),
   days: DayConfig[],
   today = clockDate(),
 ): CycleInfo {
   const person = typeof who === 'string' ? { level: who } : who;
+  // El principiante mayor de 65 no hace balísticos: su fila salta los pasos con impulso.
   const { preparation, blockStarts, position, deloadWeeks } = walkCycle(history, days, today);
   const blockIndex = Math.floor(position / 4);
   const weekIndex = position % 4;
@@ -123,6 +124,7 @@ export function cycleInfo(
   const stage = ladderStep(history, startStage(person), {
     now: today.getTime(),
     isDeload: (t) => deloadWeeks.some((w) => t >= w.from && t < w.to),
+    noImpulse: noBallistics(person, today),
   });
   // Quien está aprendiendo la kettlebell sigue en Técnica hasta dominar el swing, o por dos bloques como máximo.
   const staysOnTechnique =

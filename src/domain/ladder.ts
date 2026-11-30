@@ -5,7 +5,9 @@ import { type Exercise, painOf, type WorkoutSession } from './schema';
 // snatch. La persona la ve como un mapa y la app la sigue por dentro: no se salta pasos y lo ganado
 // no se pierde. Cada paso se gana con 2 sesiones marcando «Pude mantener la técnica», sin dolor, y
 // un tiempo mínimo que depende del riesgo del movimiento. El dolor baja un paso.
-export type LadderStep = { name: string; ids: string[]; minWeeks: number };
+// `impulse`: el paso es un balístico. El principiante mayor de 65 no los hace (ver noBallistics en
+// experience): su fila salta esos pasos y termina en la levantada turca.
+export type LadderStep = { name: string; ids: string[]; minWeeks: number; impulse?: true };
 
 export const LADDER: LadderStep[] = [
   {
@@ -16,19 +18,19 @@ export const LADDER: LadderStep[] = [
   { name: 'Peso muerto', ids: ['kb_deadlift', 'kb_sumo_deadlift'], minWeeks: 0 },
   { name: 'Sentadilla goblet', ids: ['kb_goblet_squat'], minWeeks: 0 },
   { name: 'Remo a una mano', ids: ['kb_row'], minWeeks: 0 },
-  { name: 'Hike pass', ids: ['kb_hike_pass'], minWeeks: 1 },
-  { name: 'Swing con pausa', ids: ['kb_dead_stop_swing'], minWeeks: 1 },
-  { name: 'Swing a dos manos', ids: ['kb_swing_2h'], minWeeks: 2 },
+  { name: 'Hike pass', ids: ['kb_hike_pass'], minWeeks: 1, impulse: true },
+  { name: 'Swing con pausa', ids: ['kb_dead_stop_swing'], minWeeks: 1, impulse: true },
+  { name: 'Swing a dos manos', ids: ['kb_swing_2h'], minWeeks: 2, impulse: true },
   // La pesa se sube al hombro con las dos manos: el clean llega recién en el paso 12.
   { name: 'Press militar', ids: ['kb_press', 'kb_half_kneeling_press'], minWeeks: 2 },
   { name: 'Peso muerto a una mano', ids: ['kb_suitcase_deadlift'], minWeeks: 2 },
-  { name: 'Swing a una mano', ids: ['kb_swing_1h'], minWeeks: 2 },
+  { name: 'Swing a una mano', ids: ['kb_swing_1h'], minWeeks: 2, impulse: true },
   { name: 'Levantada turca', ids: ['kb_turkish_get_up'], minWeeks: 2 },
   // Desde aquí, los explosivos que llevan la pesa al hombro o sobre la cabeza con una mano: 4 semanas.
-  { name: 'Clean', ids: ['kb_clean', 'kb_dead_clean'], minWeeks: 4 },
-  { name: 'Clean y press', ids: ['kb_clean_press'], minWeeks: 4 },
-  { name: 'Tirón alto', ids: ['kb_high_pull'], minWeeks: 4 },
-  { name: 'Snatch', ids: ['kb_snatch'], minWeeks: 4 },
+  { name: 'Clean', ids: ['kb_clean', 'kb_dead_clean'], minWeeks: 4, impulse: true },
+  { name: 'Clean y press', ids: ['kb_clean_press'], minWeeks: 4, impulse: true },
+  { name: 'Tirón alto', ids: ['kb_high_pull'], minWeeks: 4, impulse: true },
+  { name: 'Snatch', ids: ['kb_snatch'], minWeeks: 4, impulse: true },
 ];
 export const LADDER_LENGTH = LADDER.length;
 // Los 4 primeros pasos son lentos y sin impulso: se practican juntos desde el inicio y se ganan
@@ -43,6 +45,29 @@ const STEP_BY_ID = new Map(LADDER.flatMap((s, i) => s.ids.map((id) => [id, i + 1
 export const LADDER_IDS = new Set(STEP_BY_ID.keys());
 export const ladderStepOf = (id: string) => STEP_BY_ID.get(id) ?? null;
 export const clampStep = (step: number) => Math.min(LADDER_LENGTH, Math.max(1, Math.round(step)));
+
+// Pasos de la fila para quien no hace balísticos (`noImpulse`): se saltan los de impulso.
+export const stepInPlan = (k: number, noImpulse = false) => !noImpulse || !LADDER[k - 1]?.impulse;
+/** El paso que sigue en su fila, o null si ya está en el último. */
+export function nextLadderStep(step: number, noImpulse = false) {
+  for (let k = step + 1; k <= LADDER_LENGTH; k++) if (stepInPlan(k, noImpulse)) return k;
+  return null;
+}
+// Un paso fuera de su plan pasa al siguiente que sí está (o, al final de la fila, al último que está).
+function intoPlan(step: number, noImpulse: boolean) {
+  if (stepInPlan(step, noImpulse)) return step;
+  const next = nextLadderStep(step, noImpulse);
+  if (next != null) return next;
+  let k = step;
+  while (k > 1 && !stepInPlan(k, noImpulse)) k--;
+  return k;
+}
+// Al bajar un paso por dolor, el anterior que esté en su plan.
+function backInPlan(step: number, noImpulse: boolean) {
+  let k = Math.max(1, step);
+  while (k > 1 && !stepInPlan(k, noImpulse)) k--;
+  return k;
+}
 
 // Hasta dónde se planifica: lo ganado y, mientras está en la base, los 4 pasos base.
 export const planStep = (step: number) => Math.max(step, BASE_STEPS);
@@ -134,9 +159,14 @@ export function ladderGuide(step: number) {
 }
 
 // Qué falta para el paso siguiente, en palabras para la persona (pantalla Progreso).
-export function ladderNextNote(step: number) {
-  if (step >= LADDER_LENGTH) return 'Llegaste al último paso: ya tienes disponibles todos los movimientos.';
-  const next = LADDER[step].name;
+export function ladderNextNote(step: number, noImpulse = false) {
+  const nextStep = nextLadderStep(step, noImpulse);
+  if (nextStep == null) {
+    return noImpulse
+      ? 'Llegaste al último paso de tu camino. Los movimientos con impulso (swing, clean y snatch) no van en tu plan.'
+      : 'Llegaste al último paso: ya tienes disponibles todos los movimientos.';
+  }
+  const next = LADDER[nextStep - 1].name;
   const { minWeeks } = LADDER[step - 1];
   const time =
     minWeeks === 0
@@ -159,18 +189,21 @@ const SLACK_MS = DAY_MS;
 export function ladderStep(
   history: WorkoutSession[],
   start: number,
-  opts: { now?: number; isDeload?: (t: number) => boolean } = {},
+  opts: { now?: number; isDeload?: (t: number) => boolean; noImpulse?: boolean } = {},
 ) {
   const isDeload = opts.isDeload ?? (() => false);
-  let step = clampStep(start);
+  const noImpulse = opts.noImpulse ?? false;
+  let step = intoPlan(clampStep(start), noImpulse);
   const goods = new Array<number>(LADDER_LENGTH + 2).fill(0);
   let since: number | null = null;
 
   const tryAdvance = (t: number) => {
-    while (step < LADDER_LENGTH && goods[step] >= SESSIONS_TO_ADVANCE) {
+    while (goods[step] >= SESSIONS_TO_ADVANCE) {
+      const next = nextLadderStep(step, noImpulse);
+      if (next == null) break;
       const { minWeeks } = LADDER[step - 1];
       if (minWeeks > 0 && (since == null || t - since < minWeeks * 7 * DAY_MS - SLACK_MS || isDeload(t))) break;
-      step++;
+      step = next;
       since = t;
     }
   };
@@ -183,7 +216,7 @@ export function ladderStep(
     // cuenta para el paso nuevo.
     tryAdvance(t);
     if (session.sets.some((l) => painOf(l) > 0 && painCounts(l.exerciseId, step))) {
-      step = Math.max(1, step - 1);
+      step = backInPlan(step - 1, noImpulse);
       for (let k = step; k < goods.length; k++) goods[k] = 0;
       since = t;
       continue;

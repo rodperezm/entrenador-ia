@@ -1,5 +1,5 @@
 import { type EquipmentId, type RestrictionFlagId, withImplied } from './catalog';
-import { kettlebellLevel } from './experience';
+import { kettlebellLevel, noBallistics } from './experience';
 import type { BlockType, Exercise, UserProfile, LocalProfile } from './schema';
 
 // Peso sobre la cabeza o difícil de equilibrar: un exceso puede lesionar, así que no se pasa del sugerido.
@@ -58,13 +58,14 @@ export const isUnsafeWeight = (e: Exercise, profile: WeightProfile, weightKg: nu
 
 // Pre-filtro determinista: lo que el LLM nunca debe ver.
 // Descarta ejercicios con banderas que el usuario evita, sin el equipamiento
-// requerido o excluidos manualmente ("me molesta").
+// requerido o excluidos manualmente ("me molesta"). Al principiante mayor de 65, los balísticos.
 export function filterExercisesForUser(
   exercises: Exercise[],
-  profile: Pick<UserProfile, 'equipment' | 'conditions' | 'excludedExerciseIds'> & WeightProfile,
+  profile: Pick<UserProfile, 'equipment' | 'conditions' | 'excludedExerciseIds'> & WeightProfile & { birthDate?: string | null },
   block?: BlockType,
 ): Exercise[] {
   const avoided = new Set<RestrictionFlagId>(profile.conditions.flatMap((c) => c.activeFlags));
+  if (noBallistics(profile)) avoided.add('ballistic');
   const owned = new Set<EquipmentId>(withImplied(profile.equipment));
   const excluded = new Set(profile.excludedExerciseIds);
 

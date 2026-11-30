@@ -52,6 +52,33 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.26.0 · 30 de noviembre de 2026
+
+Quien parte de cero y tiene más de 65 años entrena sin ejercicios con impulso (swing, clean, snatch y similares).
+
+**Qué cambia para la persona**
+
+- Si en el perfil la condición física es «Principiante» y la fecha de nacimiento da 66 años o más, la semana no trae ejercicios balísticos: ni la que arma la IA, ni la de respaldo, ni al cambiar un ejercicio.
+- Su camino con la kettlebell («Progreso → Ver tu camino») salta los pasos con impulso: tras la base pasa al press militar, luego al peso muerto a una mano y termina en la levantada turca. Los pasos saltados se ven más tenues, con la etiqueta «No va en tu plan», y el texto de arriba explica por qué.
+- En Progreso, «Siguiente» muestra el próximo paso de su camino, no un swing.
+- Para el resto de las personas no cambia nada.
+
+**Qué cambia por dentro**
+
+- App: `noBallistics` y `SENIOR_AGE` (65) en `src/domain/experience.ts`. `filterExercisesForUser` (`src/domain/filter.ts`) agrega la marca `ballistic` a lo que se evita; como ese filtro alimenta las reglas, los candidatos que se le ofrecen a la IA y el cambio de ejercicio, la IA nunca ve un balístico.
+- Fila técnica (`src/domain/ladder.ts`): los pasos 5, 6, 7, 10 y 12 a 15 llevan `impulse`. `ladderStep` acepta `noImpulse`: avanza al siguiente paso que sí va, y ante dolor retrocede a uno que sí va. Nuevos `stepInPlan` y `nextLadderStep`. `cycleInfo` le pasa `noImpulse` según el perfil.
+- Pantallas: `src/app/camino.tsx` y `src/app/progress.tsx`.
+- Pruebas nuevas en `tests/seniorBallistics.test.ts` (212 en total). Una comprueba que los pasos con `impulse` sean justo los balísticos del catálogo.
+- La función de la IA y la base de datos no cambian.
+
+**Notas para quien siga el trabajo**
+
+- Es una excepción decidida por Rodrigo al principio de «manda la sensación de la persona, no la edad». Motivo: en el banco de pruebas la IA le ponía swing y hike pass a un principiante de 70 años (perfil p07, 9 fallas graves).
+- La edad se calcula con la fecha del teléfono (`clockDate()`): la persona deja de recibir balísticos sola el día que cumple 66. Sin fecha de nacimiento no se aplica.
+- Si después cambia su condición a «Intermedio» o «Avanzado», vuelve la fila completa; el paso se recalcula con su historial.
+- Revisado en el navegador (sin nube) con un perfil de 70 años y en pruebas. No se volvió a correr el banco.
+- Vuelta atrás: publicar la app desde `v1.25.0`. No hay datos que deshacer.
+
 ### 1.25.0 · 30 de noviembre de 2026
 
 La semana siguiente se arma desde el domingo en la noche, para dejarla lista antes de dormir.
