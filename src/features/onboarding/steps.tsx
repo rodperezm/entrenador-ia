@@ -4,19 +4,18 @@ import { Fragment, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateField } from '@/components/DateField';
+import { CareZonesStep } from './CareZonesStep';
 import { Button, CheckRow, OptionCard, Stepper } from '@/components/ui';
 import { EXERCISES } from '@/data/exercises.seed';
 import {
   HEALTH_ALERTS,
   EQUIPMENT,
   type EquipmentId,
-  MEDICAL_CONDITIONS,
   PARK_EQUIPMENT,
   PARK_EQUIPMENT_IDS,
-  RESTRICTION_FLAG_IDS,
   RESTRICTION_FLAGS,
-  type RestrictionFlagId,
 } from '@/domain/catalog';
+import { careZoneLines } from '@/domain/careZones';
 import type { KettlebellExperience } from '@/domain/experience';
 import { filterExercisesForUser } from '@/domain/filter';
 import { CLOUD_BACKUP_READY } from '@/lib/cloudSync';
@@ -95,7 +94,7 @@ export function IntroScreen({ onStart, onExisting }: { onStart: () => void; onEx
         <Text style={[styles.introHeadline, display]}>Entrena fuerte.{'\n'}Cuida lo que duele.</Text>
         <Text style={styles.introBody}>
           La fuerza es la clave para moverte con libertad toda la vida: solo necesitas una kettlebell, tu cuerpo y un
-          plan que respete tus lesiones.
+          plan que cuide lo que te molesta.
         </Text>
       </ScrollView>
       <Button label="Empezar" onPress={onStart} />
@@ -460,54 +459,14 @@ function OwnedWeights({
   );
 }
 
-// ---------- 5. Condiciones médicas ----------
+// ---------- 5. Zonas que cuidas ----------
 
 export function ConditionsStep({ draft, update }: StepProps) {
-  const [expanded, setExpanded] = useState<string | null>(null);
   const protectsKnees = draft.conditions.some((c) => c.activeFlags.includes('deep_knee_flexion_loaded'));
-
-  const setCondition = (conditionId: string, activeFlags: RestrictionFlagId[] | null) => {
-    const others = draft.conditions.filter((c) => c.conditionId !== conditionId);
-    update({ conditions: activeFlags ? [...others, { conditionId, activeFlags, notes: null }] : others });
-  };
 
   return (
     <View style={styles.gap}>
-      <Text style={styles.hint}>
-        Marca las que tengas. Te sugerimos qué evitar, pero tú decides: desmarca lo que sí puedas hacer.
-      </Text>
-      {MEDICAL_CONDITIONS.map((c) => {
-        const current = draft.conditions.find((x) => x.conditionId === c.id);
-        const flagsToShow = expanded === c.id ? RESTRICTION_FLAG_IDS : c.suggestedFlags;
-        return (
-          <OptionCard
-            key={c.id}
-            title={c.name}
-            selected={!!current}
-            onPress={() => setCondition(c.id, current ? null : c.suggestedFlags)}
-          >
-            {current && (
-              <View style={styles.flags}>
-                <Text style={styles.flagsTitle}>Evitar:</Text>
-                {flagsToShow.map((f) => (
-                  <CheckRow
-                    key={f}
-                    label={RESTRICTION_FLAGS[f]}
-                    checked={current.activeFlags.includes(f)}
-                    onPress={() => setCondition(c.id, toggle(current.activeFlags, f))}
-                  />
-                ))}
-                <Pressable accessibilityRole="button" onPress={() => setExpanded(expanded === c.id ? null : c.id)}>
-                  <Text style={styles.link}>
-                    {expanded === c.id ? 'Ver solo las sugeridas' : 'Ver todas las restricciones'}
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </OptionCard>
-        );
-      })}
-      {draft.conditions.length === 0 && <Text style={styles.hint}>Si no tienes ninguna, sigue adelante.</Text>}
+      <CareZonesStep conditions={draft.conditions} sex={draft.sex} onChange={(conditions) => update({ conditions })} />
       {protectsKnees && (
         <>
           <Text style={styles.hint}>
@@ -610,7 +569,7 @@ export function WeekStep({ draft, update }: StepProps) {
   // Con lesión: Descanso, Lesión, Movilidad y Elongación. Sin lesión: Descanso, Movilidad y Elongación.
   const supportKinds: [DayKind, string][] = [
     ['rest', 'Descanso'],
-    ...(hasConditions ? ([['care', 'Lesión']] as [DayKind, string][]) : []),
+    ...(hasConditions ? ([['care', 'Cuidado']] as [DayKind, string][]) : []),
     ['mobility', 'Movilidad'],
     ['stretch', 'Elongación'],
   ];
@@ -632,7 +591,7 @@ export function WeekStep({ draft, update }: StepProps) {
           <Text style={styles.aiTitle}>{mondayStart ? '✨ La IA creará tu semana' : 'Tu plan parte el lunes'}</Text>
           <Text style={styles.body}>
             {mondayStart
-              ? 'Con estos datos, la IA arma tus rutinas según tu perfil, lesiones, equipamiento y tiempo.'
+              ? 'Con estos datos, la IA arma tus rutinas según tu perfil, las zonas que cuidas, tu equipamiento y tu tiempo.'
               : 'El ciclo de entrenamiento siempre empieza un lunes, con un buen plan. Hasta entonces te dejamos días de técnica para que conozcas la app y los ejercicios; el lunes, la IA crea tu semana.'}
           </Text>
         </View>
@@ -688,13 +647,13 @@ export function WeekStep({ draft, update }: StepProps) {
       <View style={styles.autoBox}>
         <Text style={styles.label}>
           {hasConditions
-            ? '¿Quieres sumar días para tu lesión, de movilidad o para elongar?'
+            ? '¿Quieres sumar días de cuidado, de movilidad o para elongar?'
             : '¿Quieres sumar días de movilidad o elongación?'}
         </Text>
         <Text style={styles.hint}>
           Es opcional y va en los días sin Fuerza.{' '}
           {hasConditions
-            ? 'Un día de Lesión lleva calentamiento, tus ejercicios de cuidado y elongación. En los días de Fuerza, el calentamiento ya activa esa zona. '
+            ? 'Un día de Cuidado lleva calentamiento, tus ejercicios de cuidado y elongación. En los días de Fuerza, el calentamiento ya activa esa zona. '
             : ''}
           Un día de Movilidad lleva un calentamiento corto y después movilidad, que ya incluye elongar.
         </Text>
@@ -820,13 +779,7 @@ export function SummaryStep({ draft }: StepProps) {
           }
         />
       )}
-      <SummaryRow
-        label="Condiciones"
-        value={
-          draft.conditions.map((c) => MEDICAL_CONDITIONS.find((m) => m.id === c.conditionId)?.name).join(', ') ||
-          'Ninguna'
-        }
-      />
+      <SummaryRow label="Zonas que cuidas" value={careZoneLines(draft.conditions).join(', ') || 'Ninguna'} />
       {avoided.length > 0 && (
         <SummaryRow label="Evitaremos" value={avoided.map((f) => RESTRICTION_FLAGS[f]).join(', ')} />
       )}

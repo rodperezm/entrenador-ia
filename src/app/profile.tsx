@@ -1,9 +1,10 @@
 import { Redirect, router } from 'expo-router';
+import { careZoneLines, PROTECTION_TITLE } from '@/domain/careZones';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { Button } from '@/components/ui';
-import { EQUIPMENT, HEALTH_ALERTS, MEDICAL_CONDITIONS, PARK_EQUIPMENT } from '@/domain/catalog';
+import { EQUIPMENT, HEALTH_ALERTS, PARK_EQUIPMENT } from '@/domain/catalog';
 import { dayChoiceLabel, dayChoiceOf, DAYS, effectiveDay } from '@/domain/week';
 import { type EditStep, formatBirth, KB_EXPERIENCE, LEVELS } from '@/features/onboarding/steps';
 import { usePlan } from '@/state/plan';
@@ -75,11 +76,10 @@ export default function ProfileScreen() {
     },
     {
       step: 'conditions',
-      title: 'Lesiones y condiciones',
-      lines: [
-        profile.conditions.map((c) => MEDICAL_CONDITIONS.find((m) => m.id === c.conditionId)?.name).join(', ') ||
-          'Ninguna',
-      ],
+      title: 'Zonas que cuidas',
+      lines: profile.conditions.length
+        ? [...careZoneLines(profile.conditions), `${PROTECTION_TITLE}: tus rutinas no cargan estas zonas.`]
+        : ['Ninguna. Si algo te molesta al entrenar, márcalo aquí.'],
     },
     {
       step: 'week',

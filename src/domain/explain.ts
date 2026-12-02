@@ -1,4 +1,5 @@
 import { MEDICAL_CONDITIONS, MUSCLE_GROUP_LABELS, type MuscleGroupId, MUSCLES, type MuscleId } from './catalog';
+import { careZonesYours } from './careZones';
 import { dayNeeds, MOVEMENT_LABEL, prepares, stretchesMuscle } from './coverage';
 import type { CycleInfo } from './cycle';
 import { recentExerciseIds } from './generator';
@@ -163,7 +164,7 @@ export function explainWeek(input: {
     const freshSupport = support.filter((s) => !recent.has(s.exerciseId)).length;
     if (support.length) {
       why.push(
-        `${freshSupport} de ${support.length} ejercicios de calentamiento, lesión y elongación son distintos a los de la semana pasada. Cambian los ejercicios, no el objetivo: siempre preparan y estiran lo que trabajas ese día.`,
+        `${freshSupport} de ${support.length} ejercicios de calentamiento, cuidado y elongación son distintos a los de la semana pasada. Cambian los ejercicios, no el objetivo: siempre preparan y estiran lo que trabajas ese día.`,
       );
     }
   }
@@ -314,18 +315,16 @@ export function explainDay(input: {
         (c) => MEDICAL_CONDITIONS.find((m) => m.id === c.conditionId)?.prehabExerciseIds ?? [],
       ),
     );
-    const names = profile.conditions
-      .map((c) => MEDICAL_CONDITIONS.find((m) => m.id === c.conditionId)?.name.toLowerCase())
-      .filter(Boolean) as string[];
+    const zones = careZonesYours(profile.conditions).replace(/ ni /g, ' y ');
     const ownCount = prehab.filter((s) => own.has(s.exerciseId)).length;
     const rest = prehab.length - ownCount;
     const owned =
       ownCount === prehab.length
-        ? `todos son los indicados para ${join(names)}.`
-        : `${ownCount} ${ownCount === 1 ? 'es el indicado' : 'son los indicados'} para ${join(names)} y ${rest} más ${rest === 1 ? 'trabaja' : 'trabajan'} la misma zona, para variar.`;
+        ? `todos son los indicados para ${zones}.`
+        : `${ownCount} ${ownCount === 1 ? 'es el indicado' : 'son los indicados'} para ${zones} y ${rest} más ${rest === 1 ? 'trabaja' : 'trabajan'} la misma zona, para variar.`;
     lines.push(
-      names.length
-        ? `Lesión · ${prehab.length}: ${owned}`
+      zones
+        ? `Cuidado · ${prehab.length}: ${owned}`
         : `Movilidad · ${prehab.length}: estabilidad y movilidad para moverte mejor.`,
     );
   }
@@ -340,7 +339,7 @@ export function explainDay(input: {
     ].filter(Boolean) as string[];
     lines.push(
       cfg.gentleStrength
-        ? `Fuerza suave · ${main.length}: ejercicios sencillos, sin balísticos, para cuidar tu lesión.`
+        ? `Fuerza suave · ${main.length}: ejercicios sencillos, sin balísticos, para cuidar la zona que te molesta.`
         : `Fuerza · ${main.length}: ${join(parts)}. Cubre ${join(families.map((f) => FAMILY_LABEL[f].toLowerCase()))}.`,
     );
   }

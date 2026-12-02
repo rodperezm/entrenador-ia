@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ProtectionNotice } from '@/components/ProtectionNotice';
 import { trainingStamp } from '@/domain/profileStamp';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useState } from 'react';
@@ -251,6 +252,7 @@ export default function DayScreen() {
       {cfg.active && dayPlan && (
         <>
           <Text style={[styles.section, { marginTop: 0 }]}>Rutina de este día</Text>
+          {profile && <ProtectionNotice conditions={profile.conditions} />}
           {sameChoice(dayChoiceOf(cfg), ['cooldown']) && (
             <Text style={styles.muted}>{dayIncludedNote(['cooldown'])}</Text>
           )}
@@ -591,7 +593,7 @@ function AdjustPanel({
               description={
                 mobility
                   ? 'Primero movilidad activa y después elongación.'
-                  : 'Prioriza ejercicios para cuidar tus condiciones.'
+                  : 'Prioriza ejercicios para cuidar tus zonas.'
               }
             >
               <CountRow
@@ -616,7 +618,7 @@ function AdjustPanel({
                 />
               )}
               {hasConditions && cfg.blocks.prehab.enabled && (
-                <Row label="Suave (día de lesión)">
+                <Row label="Suave (día de cuidado)">
                   <Switch
                     value={cfg.gentleStrength}
                     onValueChange={(gentleStrength) => set({ gentleStrength })}
@@ -668,7 +670,7 @@ function AdjustPanel({
       {chosen && (
         <Text style={styles.stale}>
           Este día queda a tu elección. Se cuenta como sesión y kilos movidos, pero no para tu progresión. Tus
-          lesiones y molestias se siguen cuidando. La próxima semana vuelve a armarse con las reglas.
+          zonas y molestias se siguen cuidando. La próxima semana vuelve a armarse con las reglas.
         </Text>
       )}
       <Button label={confirmLabel} onPress={onConfirm} />

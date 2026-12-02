@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { ProtectionNotice } from '@/components/ProtectionNotice';
 import { trainingStamp } from '@/domain/profileStamp';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, router, useLocalSearchParams } from 'expo-router';
@@ -274,6 +275,7 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
     <View style={[styles.today, waitingWeek && styles.todayQuiet]}>
       <Text style={styles.todayTitle}>{title}</Text>
       <Text style={styles.todayDetail}>{detail}</Text>
+      {cfg.active && !!dayPlan && !weekMissing && <ProtectionNotice conditions={profile.conditions} compact />}
       {tooLong && (
         <Link href={{ pathname: '/day/[day]', params: { day: cfg.day } }} style={styles.warnLink}>
           Completa toma más de tus {cfg.availableMinutes} min. Revísala ›

@@ -20,7 +20,7 @@ const AFTER_WARMUP_ICON: Record<NonNullable<CheckIn['afterWarmup']>, Choice<stri
   very_tired: 'battery-dead-outline',
 };
 
-// «¿Dónde te duele?»: cada zona con la figura del cuerpo, del lado en que mejor se ve.
+// «¿Dónde te molesta?»: cada zona con la figura del cuerpo, del lado en que mejor se ve.
 const ZONE_VIEW: Record<BodyZone, 'front' | 'back'> = {
   shoulder: 'front',
   elbow_wrist: 'front',
@@ -79,7 +79,7 @@ export function ArrivalQuestion({ onAnswer, insetTop }: { onAnswer: (c: CheckIn)
         </>
       ) : (
         <>
-          <Text style={styles.title}>¿Cuánto te duele?</Text>
+          <Text style={styles.title}>¿Cuánto te molesta?</Text>
           <Text style={styles.hero}>{ZONES.find((z) => z.id === zone)!.label}</Text>
           <ChoiceTiles
             options={PAIN_LEVELS}

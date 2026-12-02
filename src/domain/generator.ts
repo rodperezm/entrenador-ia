@@ -800,7 +800,7 @@ function generateDay(
           prescribe(
             e,
             profile,
-            fromConditions.has(e.id) ? 'Para cuidar tu lesión. No reemplaza un tratamiento.' : null,
+            fromConditions.has(e.id) ? 'Para cuidar la zona que te molesta. No reemplaza un tratamiento.' : null,
           ),
           e,
           'prehab',

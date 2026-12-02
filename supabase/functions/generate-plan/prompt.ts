@@ -214,6 +214,7 @@ export const CONDITION_NAMES = [
   'Fascitis plantar',
   'Dolor cervical (cuello)',
   'Pinzamiento de cadera (FAI)',
+  'Dolor de espalda alta (dorsal)',
 ];
 export const RESTRICTION_LABELS = [
   'Saltos',

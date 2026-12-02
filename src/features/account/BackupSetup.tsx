@@ -48,7 +48,7 @@ const COPY: Record<'backup' | 'signup', Record<Mode, Copy>> = {
         'Hoy tus datos están solo en este teléfono. Con un respaldo los recuperas si cambias de teléfono o borras la app.',
       noticeTitle: 'Antes de activar',
       notice:
-        'Guardaremos en la nube tu perfil, lesiones, dolor, entrenamientos y medidas corporales. Son datos de salud: solo tú puedes verlos desde tu cuenta, y puedes descargarlos o borrarlos cuando quieras.',
+        'Guardaremos en la nube tu perfil, las zonas que cuidas, dolor, entrenamientos y medidas corporales. Son datos de salud: solo tú puedes verlos desde tu cuenta, y puedes descargarlos o borrarlos cuando quieras.',
       consent: 'Acepto guardar mis datos, incluidos los de salud, en la nube.',
     },
     existing: EXISTING,
@@ -60,7 +60,7 @@ const COPY: Record<'backup' | 'signup', Record<Mode, Copy>> = {
         'Solo con tu correo, sin contraseña. Así guardamos tu avance y lo recuperas si cambias de teléfono o borras la app.',
       noticeTitle: 'Tus datos',
       notice:
-        'Guardaremos en la nube tu perfil, lesiones, dolor, entrenamientos y medidas corporales. Son datos de salud: solo tú puedes verlos desde tu cuenta, y puedes descargarlos o borrar tu cuenta cuando quieras.',
+        'Guardaremos en la nube tu perfil, las zonas que cuidas, dolor, entrenamientos y medidas corporales. Son datos de salud: solo tú puedes verlos desde tu cuenta, y puedes descargarlos o borrar tu cuenta cuando quieras.',
       consent: 'Acepto guardar mis datos, incluidos los de salud, en la nube.',
     },
     existing: EXISTING,

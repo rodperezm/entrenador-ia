@@ -52,6 +52,40 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.30.0 · 2 de diciembre de 2026
+
+Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y la app habla de molestias, no de lesiones. **Guardada en Git, todavía sin publicar.**
+
+**Qué cambia para la persona**
+
+- «Lesiones y condiciones» pasa a ser «¿Qué zonas quieres cuidar?»: una figura del cuerpo (de hombre o de mujer según el perfil, de frente y de espalda) con puntos para tocar, y la misma lista en botones debajo. Ya no hay nombres médicos.
+- Hombro y rodilla preguntan «¿Cuándo te molesta?», con dos casos cada uno; se pueden marcar los dos.
+- Zona nueva: espalda alta.
+- Sello «Protección activada»: dice qué zonas se están cuidando en la pantalla de zonas (con cuántos ejercicios quedan fuera), en la rutina de cada día, en Hoy y en Mi perfil.
+- Con tres zonas o más, avisa que las rutinas tendrán menos variedad. No hay tope.
+- Al quitar una zona, sus ejercicios vuelven de inmediato.
+- El día «Lesión» se llama «Cuidado». Al llegar con una molestia, la app pregunta «¿Dónde te molesta?» y «¿Cuánto te molesta?».
+- Ya no se elige movimiento por movimiento qué evitar: basta con marcar la zona.
+
+**Qué cambia por dentro**
+
+- App: `src/domain/careZones.ts` (nuevo) define 11 zonas como una capa visual sobre las condiciones de siempre. Lo que se guarda en el perfil, lo que filtra los ejercicios y lo que recibe la IA no cambia de forma.
+- App: `src/features/onboarding/BodyZonePicker.tsx` y `CareZonesStep.tsx` (nuevos) reemplazan el contenido de `ConditionsStep`; `src/components/ProtectionNotice.tsx` (nuevo) es el sello, usado en `src/app/day/[day].tsx` y en Hoy.
+- App: condición nueva `upper_back_pain` en `src/domain/catalog.ts` (evita carga sobre cuello y trapecios, brazos sobre la cabeza y rotación de columna con carga).
+- App: textos de «lesión» a «cuidado» o «zona que te molesta» en semana, explicaciones, rutina por reglas, respaldo y descarga en Excel.
+- Función de la IA: `CONDITION_NAMES` en `supabase/functions/generate-plan/prompt.ts` suma «Dolor de espalda alta (dorsal)». Las instrucciones no cambian.
+- Pruebas: `tests/careZones.test.ts` (229 en total). La base de datos no cambia.
+
+**Notas para quien siga el trabajo**
+
+- **Orden para publicar: primero la función de la IA, después la app.** Con la función anterior, el pedido de quien marque espalda alta se rechaza como adulterado (la lista de nombres es cerrada).
+- La espalda alta repite movimientos de cuello y hombro por decisión de Rodrigo; está pendiente de validar con el médico (hoja «Espalda alta (propuesta)» de `docs/KETTAI-lesiones-para-medico.xlsx`). Los remos y acarreos no quedan fuera: no existe un movimiento a evitar para ellos.
+- Los nombres médicos (`name` en `MEDICAL_CONDITIONS`) se conservan porque son lo que recibe la IA y lo que valida la función; la persona ya no los ve.
+- Quien había ajustado a mano sus movimientos a evitar conserva su ajuste (`setZoneCases` no pisa una condición que ya estaba), pero ya no tiene pantalla para cambiarlo.
+- Sin tocar, a propósito: `src/app/privacy.tsx` y `src/content/terms.ts` siguen diciendo «lesiones» (cambiar los Términos puede pedir aceptarlos de nuevo: decide Rodrigo), y la pregunta de seguridad «cirugía o lesión importante en los últimos 3 meses».
+- Los puntos de la figura van en coordenadas del dibujo de `react-native-body-highlighter` (`DOTS` y `VIEW_BOX` en `BodyZonePicker.tsx`), puestos a ojo: si la librería cambia sus dibujos, hay que revisarlos.
+- Volver atrás no pide cuidado especial, salvo que quien haya marcado espalda alta quedaría con una condición que la app anterior no conoce.
+
 ### 1.29.1 · 30 de noviembre de 2026
 
 Arreglo: el filtro de los textos de la IA también quita dos frases que inventaban el pasado.

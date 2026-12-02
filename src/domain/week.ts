@@ -139,7 +139,7 @@ export const dayIncludedNote = (parts: DayChoice) => {
 export const dayPartLabel = (p: DayChoicePart, hasConditions: boolean) =>
   ({
     warmup: 'Calentamiento',
-    prehab: hasConditions ? 'Lesión' : 'Movilidad',
+    prehab: hasConditions ? 'Cuidado' : 'Movilidad',
     mobility: 'Movilidad',
     main: 'Fuerza',
     cooldown: 'Elongación',
@@ -262,7 +262,7 @@ export const GENTLE_MAX = 2; // ejercicios de fuerza en un día de fuerza suave
 // Siempre queda al menos un día sin Fuerza (ni siquiera suave): es cuando el cuerpo asimila el trabajo.
 // Ese día se puede calentar, cuidar una lesión o elongar.
 export const REST_FROM_STRENGTH_NOTE =
-  'Deja al menos un día sin Fuerza: es cuando el cuerpo asimila el trabajo. Ese día puedes hacer movilidad, cuidar una lesión o elongar.';
+  'Deja al menos un día sin Fuerza: es cuando el cuerpo asimila el trabajo. Ese día puedes hacer movilidad, cuidar una zona que te molesta o elongar.';
 // Cuántos días de Fuerza puede tener la semana: de 2 a 6, y el principiante hasta 3 (su cuerpo
 // aún aprende los movimientos y necesita más descanso entre sesiones).
 export const MIN_STRENGTH_DAYS = 2;
@@ -271,7 +271,7 @@ export const maxStrengthDays = (level: LocalProfile['level'] | null | undefined)
   level === 'beginner' ? BEGINNER_STRENGTH_DAYS : MAX_STRENGTH_DAYS;
 export const strengthLimitNote = (level: LocalProfile['level'] | null | undefined) =>
   level === 'beginner'
-    ? 'Como principiante, tu máximo son 3 días de Fuerza: el cuerpo aprende los movimientos y necesita descanso entre sesiones. Los otros días puedes hacer movilidad, cuidar una lesión o elongar.'
+    ? 'Como principiante, tu máximo son 3 días de Fuerza: el cuerpo aprende los movimientos y necesita descanso entre sesiones. Los otros días puedes hacer movilidad, cuidar una zona que te molesta o elongar.'
     : REST_FROM_STRENGTH_NOTE;
 // ¿Los otros días ya ocupan todos los días de Fuerza permitidos? (`day` es el que se está editando.)
 export const strengthDaysFull = (

@@ -75,7 +75,7 @@ export function missingPatterns(
     return [
       {
         label: f.label,
-        reason: `Lo que marcaste evitar por tu lesión deja fuera los ejercicios de ${f.label}. Si mejoras, revísalo en Mi perfil.`,
+        reason: `Las zonas que cuidas dejan fuera los ejercicios de ${f.label}. Si mejoras, revísalo en Mi perfil.`,
       },
     ];
   });

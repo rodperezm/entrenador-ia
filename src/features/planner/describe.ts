@@ -13,7 +13,7 @@ export function dayTypeLabel(d: DayConfig, hasConditions: boolean, focus?: DayFo
       d.gentleStrength ? 'Fuerza suave' : focus && focus !== 'full' ? `Fuerza · ${FOCUS_LABEL[focus]}` : 'Fuerza',
     );
   }
-  if (b.prehab.enabled) parts.push(hasConditions ? 'Lesión' : 'Movilidad');
+  if (b.prehab.enabled) parts.push(hasConditions ? 'Cuidado' : 'Movilidad');
   if (b.cooldown.enabled && !b.main.enabled) parts.push('Elongación');
   return parts.join(' + ') || 'Sin partes';
 }

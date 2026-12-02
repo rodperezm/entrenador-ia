@@ -1,6 +1,7 @@
 import { EXERCISES_BY_ID } from '@/data/exercises.seed';
 import { bodyFat, FOLD_SITES, type FoldRecord, type TapeRecord } from '@/domain/body';
-import { EQUIPMENT, MEDICAL_CONDITIONS, PARK_EQUIPMENT } from '@/domain/catalog';
+import { careZoneLines } from '@/domain/careZones';
+import { EQUIPMENT, PARK_EQUIPMENT } from '@/domain/catalog';
 import { CANT_DO_OPTIONS } from '@/domain/cantDo';
 import { ARRIVAL_OPTIONS, zoneLabel } from '@/domain/checkIn';
 import type { CheckIn, LocalProfile, SetLog, WorkoutSession } from '@/domain/schema';
@@ -50,10 +51,8 @@ function profileSheet(p: LocalProfile | null): Sheet {
       ['Kettlebells', kg(p.kettlebellWeightsKg, p.kettlebellPairsKg)],
       ['Mancuernas', kg(p.dumbbellWeightsKg, p.dumbbellPairsKg)],
       [
-        'Lesiones o condiciones',
-        p.conditions
-          .map((c) => MEDICAL_CONDITIONS.find((m) => m.id === c.conditionId)?.name ?? c.conditionId)
-          .join(', '),
+        'Zonas que cuidas',
+        careZoneLines(p.conditions).join(', '),
       ],
     );
   }

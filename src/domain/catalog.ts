@@ -202,4 +202,11 @@ export const MEDICAL_CONDITIONS: MedicalCondition[] = [
     suggestedFlags: ['deep_hip_flexion', 'deep_knee_flexion_loaded'],
     prehabExerciseIds: ['side_lying_hip_abduction', 'clamshell', 'glute_bridge', 'monster_walk'],
   },
+  {
+    // Zona nueva (02-12-2026): repite movimientos de cuello y hombro. Por validar con el médico.
+    id: 'upper_back_pain',
+    name: 'Dolor de espalda alta (dorsal)',
+    suggestedFlags: ['neck_loaded', 'overhead', 'spinal_rotation_loaded'],
+    prehabExerciseIds: ['prone_ytw', 'wall_slide', 'chin_tuck', 'kb_arm_bar'],
+  },
 ];

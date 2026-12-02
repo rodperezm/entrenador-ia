@@ -90,8 +90,8 @@ const STEPS: {
   },
   {
     key: 'conditions',
-    title: 'Lesiones y condiciones',
-    subtitle: 'Opcional. Ajustamos los ejercicios a tus limitaciones.',
+    title: '¿Qué zonas quieres cuidar?',
+    subtitle: 'Opcional. Dejamos fuera los ejercicios que las cargan, para evitar futuras molestias.',
     Component: ConditionsStep,
     valid: () => true,
   },
