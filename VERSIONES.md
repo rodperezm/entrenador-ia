@@ -54,7 +54,7 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ### 1.30.0 · 2 de diciembre de 2026
 
-Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y la app habla de molestias, no de lesiones. **Guardada en Git, todavía sin publicar.**
+Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y la app habla de molestias, no de lesiones. **Publicada solo en pruebas (GitHub y Supabase `kettai-pruebas`) el 2 de diciembre; falta producción.**
 
 **Qué cambia para la persona**
 
@@ -66,6 +66,7 @@ Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y
 - Al quitar una zona, sus ejercicios vuelven de inmediato.
 - El día «Lesión» se llama «Cuidado». Al llegar con una molestia, la app pregunta «¿Dónde te molesta?» y «¿Cuánto te molesta?».
 - Ya no se elige movimiento por movimiento qué evitar: basta con marcar la zona.
+- Términos y Privacidad nuevos (versión del 2 de diciembre de 2026): hablan de molestias y de zonas, y aclaran que «Protección activada» no es una garantía. Quien ya había aceptado los anteriores verá el aviso para leer y aceptar los nuevos.
 
 **Qué cambia por dentro**
 
@@ -74,6 +75,7 @@ Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y
 - App: condición nueva `upper_back_pain` en `src/domain/catalog.ts` (evita carga sobre cuello y trapecios, brazos sobre la cabeza y rotación de columna con carga).
 - App: textos de «lesión» a «cuidado» o «zona que te molesta» en semana, explicaciones, rutina por reglas, respaldo y descarga en Excel.
 - Función de la IA: `CONDITION_NAMES` en `supabase/functions/generate-plan/prompt.ts` suma «Dolor de espalda alta (dorsal)». Las instrucciones no cambian.
+- App: `src/content/terms.ts` (`TERMS_VERSION` pasa a `2026-12-02`) y `src/app/privacy.tsx`. El mismo texto, con los cambios marcados y las preguntas, está en `docs/KETTAI-textos-legales-para-abogado.docx`.
 - Pruebas: `tests/careZones.test.ts` (229 en total). La base de datos no cambia.
 
 **Notas para quien siga el trabajo**
@@ -82,7 +84,8 @@ Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y
 - La espalda alta repite movimientos de cuello y hombro por decisión de Rodrigo; está pendiente de validar con el médico (hoja «Espalda alta (propuesta)» de `docs/KETTAI-lesiones-para-medico.xlsx`). Los remos y acarreos no quedan fuera: no existe un movimiento a evitar para ellos.
 - Los nombres médicos (`name` en `MEDICAL_CONDITIONS`) se conservan porque son lo que recibe la IA y lo que valida la función; la persona ya no los ve.
 - Quien había ajustado a mano sus movimientos a evitar conserva su ajuste (`setZoneCases` no pisa una condición que ya estaba), pero ya no tiene pantalla para cambiarlo.
-- Sin tocar, a propósito: `src/app/privacy.tsx` y `src/content/terms.ts` siguen diciendo «lesiones» (cambiar los Términos puede pedir aceptarlos de nuevo: decide Rodrigo), y la pregunta de seguridad «cirugía o lesión importante en los últimos 3 meses».
+- Los textos legales siguen siendo un borrador sin revisión de abogado. En las advertencias se conservó «lesión» a propósito («no trata lesiones», «riesgo de lesión», «no responde por lesiones»), igual que en la pregunta de seguridad «cirugía o lesión importante en los últimos 3 meses». Si el abogado cambia el texto, hay que subir `TERMS_VERSION` otra vez.
+- En pruebas la función `generate-plan` quedó en su versión 9 (subida con el conector de Supabase; se comprobó que lo enviado es idéntico a los tres archivos del proyecto). En producción sigue la anterior.
 - Los puntos de la figura van en coordenadas del dibujo de `react-native-body-highlighter` (`DOTS` y `VIEW_BOX` en `BodyZonePicker.tsx`), puestos a ojo: si la librería cambia sus dibujos, hay que revisarlos.
 - Volver atrás no pide cuidado especial, salvo que quien haya marcado espalda alta quedaría con una condición que la app anterior no conoce.
 

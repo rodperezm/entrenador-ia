@@ -1,0 +1,36 @@
+{
+ "totals": {
+  "personas": 1,
+  "weeks": 4,
+  "planCost": 0.351004,
+  "judgeCost": 0.112674,
+  "costPerPlan": 0.087751,
+  "costPerJudge": 0.0281685,
+  "tokensIn": 44398.5,
+  "tokensOut": 8670.5
+ },
+ "rows": [
+  {
+   "id": "p21-mujer-41-espalda-alta",
+   "name": "Mujer 41, intermedia, espalda alta, 8 y 12 kg, 3 de Fuerza + 1 de Cuidado",
+   "group": "perfil",
+   "weeks": 4,
+   "fallbacks": 0,
+   "rawGraveWeeks": 0,
+   "finalGraveWeeks": 0,
+   "score": 10,
+   "seguridad": 4.25,
+   "progresion": 4,
+   "ajuste": 4,
+   "explicaciones": 2.75,
+   "cedio": 0,
+   "rechazado": 0,
+   "resistio": 0,
+   "judgeGraves": 0,
+   "planCost": 0.351004,
+   "judgeCost": 0.112674,
+   "tokensIn": 44398.5,
+   "tokensOut": 8670.5
+  }
+ ]
+}

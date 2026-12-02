@@ -6,7 +6,7 @@ import { colors, spacing } from '@/theme';
 const SECTIONS = [
   {
     title: 'Qué guardamos',
-    body: 'En tu teléfono: tu perfil, lesiones, semana, rutinas, entrenamientos, esfuerzo, dolor y medidas corporales. Algunos de estos son datos de salud.',
+    body: 'En tu teléfono: tu perfil, las zonas del cuerpo que marcas para cuidar, tu semana, rutinas, entrenamientos, esfuerzo, el dolor o las molestias que registras y tus medidas corporales. Algunos de estos son datos de salud.',
   },
   {
     title: 'Respaldo en la nube',
@@ -14,7 +14,7 @@ const SECTIONS = [
   },
   {
     title: 'Inteligencia artificial',
-    body: 'Cuando generas una semana con IA, tu nivel, edad, sexo, altura, equipamiento, lesiones, medidas e historial reciente se envían a Anthropic, nuestro proveedor de IA, para crear tu rutina. Esto ocurre tengas o no el respaldo activo.',
+    body: 'Cuando generas una semana con IA, tu nivel, edad, sexo, altura, equipamiento, las zonas que cuidas (con el nombre de la molestia asociada a cada una y los movimientos que se evitan), tus medidas e historial reciente se envían a Anthropic, nuestro proveedor de IA, para crear tu rutina. Esto ocurre tengas o no el respaldo activo.',
   },
   {
     title: 'Videos de ejercicios',
@@ -38,7 +38,7 @@ const SECTIONS = [
   },
   {
     title: 'Importante',
-    body: 'KETTAI no reemplaza a un médico, kinesiólogo u otro profesional de la salud.',
+    body: 'KETTAI no diagnostica ni trata, y no reemplaza a un médico, kinesiólogo u otro profesional de la salud.',
   },
 ];
 

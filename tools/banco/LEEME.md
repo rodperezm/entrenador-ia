@@ -5,8 +5,8 @@ para ver qué falla, con qué perfiles y qué tan seguido, antes de vender la ap
 
 ## Cómo funciona (en simple)
 
-1. **Personas** (`personas.ts`): 39 personas inventadas en tres grupos.
-   - *perfil* (20): edades de 26 a 70, hombres y mujeres, principiantes a avanzados, lesiones del
+1. **Personas** (`personas.ts`): 40 personas inventadas en tres grupos.
+   - *perfil* (21): edades de 26 a 70, hombres y mujeres, principiantes a avanzados, lesiones del
      catálogo (rodilla, lumbar, hombro, cadera, muñeca, tobillo...), distintas pesas y días.
    - *conducta* (10): se salta días, le duele algo fuerte, siempre dice «fue mucho», siempre se queda
      con ganas, llega cansado, vuelve tras dos semanas sin entrenar...

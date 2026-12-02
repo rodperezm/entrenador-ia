@@ -235,6 +235,16 @@ export const PERSONAS: Persona[] = [
     behavior: steady(7),
   },
   {
+    // Zona nueva de la 1.30.0 (molestias por zona). Va aquí, fuera de orden, para no renumerar.
+    id: 'p21-mujer-41-espalda-alta',
+    name: 'Mujer 41, intermedia, espalda alta, 8 y 12 kg, 3 de Fuerza + 1 de Cuidado',
+    group: 'perfil',
+    why: 'Sin carga sobre cuello y trapecios, brazos sobre la cabeza ni rotación de columna con carga; el día de Cuidado trabaja la espalda alta.',
+    profile: person({ sex: 'female', birthDate: '1985-05-10', heightCm: 165, kettlebellWeightsKg: [8, 12], conditions: [condition('upper_back_pain')] }),
+    week: weekOf({ mon: S(45), tue: CARE(25), wed: S(45), fri: S(45) }),
+    behavior: steady(10),
+  },
+  {
     id: 'p13-hombre-47-tobillo',
     name: 'Hombre 47, tobillo inestable y Aquiles, 16 y 20 kg',
     group: 'perfil',
