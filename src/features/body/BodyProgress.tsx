@@ -195,7 +195,7 @@ function MeterRow({ m }: { m: Meter }) {
   const lead = !s
     ? ''
     : s.fell
-      ? `Volviste a ${m.light === 'bad' ? 'rojo' : 'amarillo'}: partiste en ${start}. `
+      ? `Volviste a ${m.light === 'bad' ? 'rojo' : 'amarillo'}: empezaste en ${start}. `
       : worse
         ? `Retrocede desde ${start}. `
         : `${s.climbed ? 'Subiste de rojo a amarillo. ' : ''}Llevas ${done} % del escalón. `;

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWebBack } from '@/lib/webBack';
 import { colors, display, radius, spacing } from '@/theme';
 
 // Confirmación con el estilo de la app, en vez del cuadro del navegador o del sistema.
@@ -38,8 +39,12 @@ export function ConfirmHost() {
     () => null,
   );
   const close = () => set(null);
-  const confirm = () => {
+  // «Atrás» del teléfono (Android) cierra el cuadro, en vez de cambiar de pantalla con él abierto.
+  const { release } = useWebBack(!!request, close);
+  const confirm = async () => {
     const run = request?.onConfirm;
+    // Primero se suelta el «atrás»: lo confirmado puede llevar a otra pantalla.
+    await release();
     close();
     run?.();
   };

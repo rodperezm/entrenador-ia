@@ -233,7 +233,7 @@ export const EXTRA_WARMUP_PREHAB: ExerciseInput[] = [
     rx: { sets: 1, reps: [8, 10], rest: 0 },
     steps: [
       'Toma la banda con un agarre bien abierto.',
-      'Con brazos estirados, llévala por sobre la cabeza hasta atrás.',
+      'Con brazos estirados, llévala por encima de la cabeza hasta atrás.',
       'Vuelve por el mismo camino.',
     ],
     cues: ['Si cuesta, abre más las manos.'],
@@ -377,7 +377,7 @@ export const EXTRA_WARMUP_PREHAB: ExerciseInput[] = [
     rx: { sets: 3, reps: [12, 15], rest: 45, tempo: '1-0-4' },
     steps: [
       'De pie en el borde de un escalón, apoyado en una pared.',
-      'Sube en puntas con las dos piernas.',
+      'Sube de puntillas con las dos piernas.',
       'Pasa el peso a una sola y baja el talón lento por debajo del escalón.',
     ],
   },
@@ -583,8 +583,8 @@ export const EXTRA_WARMUP_PREHAB: ExerciseInput[] = [
     rx: { sets: 1, reps: [8, 10], rest: 0 },
     steps: [
       'De espaldas a una pared, a unos 20 cm (el largo de tu pie), con los pies al ancho de la cadera.',
-      'Rodillas apenas dobladas. Lleva la cola hacia atrás hasta tocar la pared, con la espalda recta.',
-      'Vuelve a pie apretando glúteos.',
+      'Rodillas apenas dobladas. Lleva la cadera hacia atrás hasta tocar la pared, con la espalda recta.',
+      'Vuelve a ponerte de pie apretando glúteos.',
       'Cuando te salga fácil, da un paso adelante y repite: la cadera tiene que viajar más atrás.',
     ],
     cues: ['La cadera va atrás, no abajo.', 'Las rodillas casi no se mueven.'],
@@ -610,7 +610,7 @@ export const EXTRA_WARMUP_PREHAB: ExerciseInput[] = [
       'De pie, pies al ancho de la cadera, manos apoyadas en la parte de adelante de los muslos.',
       'Lleva la cadera atrás y deja que las manos bajen deslizándose por los muslos, con la espalda recta.',
       'Para cuando las manos lleguen justo sobre las rodillas o sientas tensión atrás del muslo.',
-      'Vuelve a pie empujando la cadera adelante y apretando glúteos.',
+      'Vuelve a ponerte de pie empujando la cadera adelante y apretando glúteos.',
     ],
     cues: ['La cadera va atrás, no abajo.', 'Mirada al suelo, unos 2 m delante.'],
     mistakes: ['Doblar mucho las rodillas.', 'Bajar más allá de las rodillas redondeando la espalda.'],
@@ -634,7 +634,7 @@ export const EXTRA_WARMUP_PREHAB: ExerciseInput[] = [
     steps: [
       'De pie, pies al ancho de la cadera, rodillas apenas dobladas y manos detrás de la cabeza (o cruzadas sobre el pecho).',
       'Lleva la cadera atrás e inclina el tronco con la espalda recta, hasta sentir tensión atrás del muslo.',
-      'Vuelve a pie empujando la cadera adelante y apretando glúteos.',
+      'Vuelve a ponerte de pie empujando la cadera adelante y apretando glúteos.',
     ],
     cues: ['El pecho abierto y la espalda recta todo el tiempo.', 'Baja solo hasta donde la espalda siga recta.'],
     mistakes: ['Redondear la espalda para bajar más.', 'Doblar mucho las rodillas.'],

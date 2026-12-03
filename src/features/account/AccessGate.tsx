@@ -76,7 +76,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
       <Text style={styles.title}>Tu cuenta espera aprobación</Text>
       <Text style={styles.body}>
         KETTAI está en etapa de prueba y las cuentas se aprueban una a una. Ya recibimos la tuya{email ? ` (${email})` : ''}:
-        apenas la aprobemos, podrás entrar.
+        en cuanto la aprobemos, podrás entrar.
       </Text>
       <Text style={styles.body}>Lo que registraste en este teléfono se conserva.</Text>
       <Button label={checking ? 'Revisando…' : 'Revisar de nuevo'} onPress={check} disabled={checking} />

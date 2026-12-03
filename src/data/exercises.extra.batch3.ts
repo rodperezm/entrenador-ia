@@ -96,7 +96,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
     ],
     rx: { sets: 3, reps: [10, 15], rest: 60, tempo: '2-0-1' },
     steps: [
-      'Acuéstate boca arriba con las rodillas flectadas y la pesa sobre el pecho.',
+      'Acuéstate boca arriba con las rodillas flexionadas y la pesa sobre el pecho.',
       'Toma la pesa por los costados (el cuerpo de la pesa) y apriétala entre las manos.',
       'Empuja hacia el techo hasta estirar los codos, sin dejar de apretar.',
       'Baja en 2 segundos hasta que los brazos toquen el suelo, con los codos cerca del cuerpo.',
@@ -201,7 +201,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
     previous: ['kb_deadlift'],
     next: ['kb_kickstand_rdl'],
     steps: [
-      'De pie, con la pesa tomada con las dos manos frente a los muslos y las rodillas apenas flectadas.',
+      'De pie, con la pesa tomada con las dos manos frente a los muslos y las rodillas apenas flexionadas.',
       'Lleva la cadera hacia atrás y baja la pesa pegada a las piernas, en 3 segundos.',
       'Baja hasta sentir el estiramiento atrás del muslo, sin redondear la espalda (cerca de media pierna).',
       'Sube apretando los glúteos hasta quedar de pie.',
@@ -211,7 +211,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
     breathing: 'Inhala al bajar y exhala al subir.',
     kb: {
       grip: 'two_hand_handle',
-      start: 'Levanta la pesa del suelo con un peso muerto y parte desde arriba.',
+      start: 'Levanta la pesa del suelo con un peso muerto y empieza desde arriba.',
       hinge: HINGE_CUES,
       lumbar: [BRACE, 'Si la espalda se redondea, llegaste demasiado abajo.'],
       weights: [12, 16, 20],
@@ -244,7 +244,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
     next: ['kb_single_leg_rdl'],
     steps: [
       'De pie, adelanta un pie y deja el otro atrás apoyado solo en la punta, como un pie de apoyo.',
-      'Casi todo el peso va en la pierna de adelante, con la rodilla apenas flectada.',
+      'Casi todo el peso va en la pierna de adelante, con la rodilla apenas flexionada.',
       'Lleva la cadera hacia atrás y baja la pesa por delante de la pierna, en 3 segundos.',
       'Sube apretando el glúteo de la pierna de adelante. Completa las repeticiones y cambia de lado.',
     ],
@@ -264,7 +264,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
   {
     id: 'kb_glute_bridge',
     name: 'Puente de glúteos con kettlebell',
-    description: 'Puente en la colchoneta con la pesa sobre la cadera: glúteos fuertes sin necesitar una banca.',
+    description: 'Puente en la colchoneta con la pesa sobre la cadera: glúteos fuertes sin necesitar un banco.',
     blocks: ['main_strength'],
     groups: ['legs'],
     pattern: 'hinge',
@@ -280,7 +280,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
     previous: ['glute_bridge'],
     next: ['kb_hip_thrust'],
     steps: [
-      'Acuéstate boca arriba con las rodillas flectadas y los pies apoyados al ancho de la cadera.',
+      'Acuéstate boca arriba con las rodillas flexionadas y los pies apoyados al ancho de la cadera.',
       'Apoya la pesa sobre el pliegue de la cadera y sujétala con las dos manos.',
       'Empuja con los talones y sube la cadera hasta alinear rodillas, cadera y hombros.',
       'Aprieta los glúteos 2 segundos arriba y baja con control.',
@@ -314,16 +314,16 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
     rx: { sets: 3, reps: [6, 10], rest: 60, tempo: '3-0-1' },
     previous: ['single_leg_glute_bridge'],
     steps: [
-      'Sobre un piso liso, acuéstate boca arriba con los talones sobre una toalla doblada (o con calcetines).',
+      'Sobre un suelo liso, acuéstate boca arriba con los talones sobre una toalla doblada (o con calcetines).',
       'Sube la cadera a la posición de puente.',
       'Sin bajar la cadera, aleja los talones deslizándolos en 3 segundos, hasta casi estirar las piernas.',
       'Arrastra los talones de vuelta hacia los glúteos. Si es muy difícil, vuelve bajando la cadera al suelo.',
     ],
     cues: ['La cadera se mantiene arriba todo el recorrido.', 'Movimiento lento: sin tirones.'],
-    mistakes: ['Dejar caer la cadera al estirar.', 'Hacerlo sobre alfombra o piso que no desliza.'],
+    mistakes: ['Dejar caer la cadera al estirar.', 'Hacerlo sobre alfombra o suelo que no desliza.'],
     breathing: 'Inhala al estirar y exhala al volver.',
     stretches: ['stretch_hamstring_supine', 'stretch_glute_figure4'],
-    tags: ['Necesita un piso liso y una toalla o calcetines.'],
+    tags: ['Necesita un suelo liso y una toalla o calcetines.'],
   },
   {
     id: 'kb_wall_sit',
@@ -389,7 +389,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
       'Apoya esa mano y repite con la otra. Cada arrastre cuenta como una repetición.',
     ],
     cues: ['La cadera no gira ni se balancea.', 'Aprieta glúteos y abdomen antes de cada arrastre.'],
-    mistakes: ['Girar la cadera para alcanzar la pesa.', 'Levantar la cola.'],
+    mistakes: ['Girar la cadera para alcanzar la pesa.', 'Levantar la cadera.'],
     breathing: 'Exhala en cada arrastre.',
     kb: {
       grip: 'one_hand_handle',
@@ -427,7 +427,7 @@ export const EXTRA_BATCH3: ExerciseInput[] = [
       'Si no tienes espacio, avanza 3 pasos y retrocede 3.',
     ],
     cues: ['Espalda plana, como si llevaras un vaso de agua encima.', 'Pasos cortos y lentos.'],
-    mistakes: ['Subir la cola.', 'Balancear la cadera de lado a lado.'],
+    mistakes: ['Subir la cadera.', 'Balancear la cadera de lado a lado.'],
     breathing: 'Respira normal y constante.',
     safety: { wrist_extension_loaded: 'Alternativa: dead bug.' },
     stretches: ['stretch_child_pose', 'stretch_wrist_flexors'],

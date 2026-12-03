@@ -66,7 +66,11 @@ export default function NewBodyRecord() {
     return (
       <View style={styles.center}>
         <Text style={styles.text}>Para registrar pliegues necesitamos tu sexo y fecha de nacimiento en tu perfil.</Text>
-        <Button label="Ir a mi perfil" onPress={() => router.replace('/onboarding')} />
+        {/* Abre solo «Sobre ti»; al guardar se vuelve aquí, ya con los datos, para seguir con los pliegues. */}
+        <Button
+          label="Completar mis datos"
+          onPress={() => router.push({ pathname: '/onboarding', params: { edit: 'about' } })}
+        />
       </View>
     );
   }

@@ -103,7 +103,7 @@ export default function TodayScreen() {
       <Text style={styles.hello}>{profile.displayName ? `Hola, ${profile.displayName}` : 'Hola'} 👋</Text>
       <Link href="/plan-info" style={styles.lead}>
         {cycle.preparation
-          ? 'Preparación · Tu Semana 1 parte el lunes ›'
+          ? 'Preparación · Tu Semana 1 empieza el lunes ›'
           : `Ciclo ${cycle.block} · Semana ${cycle.week}: ${cycle.weekName} · Foco: ${cycle.phaseName} ›`}
       </Link>
 
@@ -138,7 +138,7 @@ export default function TodayScreen() {
         <View style={styles.offline} accessibilityRole="alert">
           <Ionicons name="cloud-offline-outline" size={18} color={colors.warning} />
           <Text style={styles.offlineText}>
-            Sin conexión. Puedes entrenar igual; tu semana con IA y el respaldo esperan a que vuelva.
+            Sin conexión. Puedes entrenar de todos modos; tu semana con IA y el respaldo esperan a que vuelva.
           </Text>
         </View>
       )}
@@ -221,7 +221,7 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
   if (weekMissing && preparing) {
     title = 'Arma tus días de preparación';
     detail =
-      'Tu ciclo parte el lunes, con un buen plan. Hasta entonces, días de técnica para conocer la app y los ejercicios.';
+      'Tu ciclo empieza el lunes, con un buen plan. Hasta entonces, días de técnica para conocer la app y los ejercicios.';
     action = { label: 'Armar mi preparación', onPress: onGenerate };
   } else if (waitingWeek && cfg.active) {
     detail = canArmUpcoming()
@@ -231,7 +231,11 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
     detail = 'Día de descanso. Recuperar también es parte del entrenamiento.';
   } else if (!dayPlan || (stale && !trained)) {
     detail = 'Este día cambió y necesita su rutina.';
-    action = { label: 'Armar la rutina de hoy', onPress: openDay };
+    // Arma al entrar al día (ver `armar` en day/[day].tsx): un toque, y se ve la rutina lista.
+    action = {
+      label: 'Armar la rutina de hoy',
+      onPress: () => router.push({ pathname: '/day/[day]', params: { day: cfg.day, armar: '1' } }),
+    };
   } else if (trained) {
     title = 'Hoy ya entrenaste 💪';
     detail = `${countExercises(dayPlan)} ejercicios · ≈ ${dayMinutes(dayPlan.blocks)} min`;

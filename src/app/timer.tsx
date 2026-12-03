@@ -71,7 +71,7 @@ const FIELDS: { key: keyof TabataConfig; label: string; min: number; max: number
   { key: 'workSec', label: 'Ejecución por ejercicio (seg)', min: 1, max: 600, step: 5 },
   { key: 'restSec', label: 'Descanso entre ejercicios (seg)', min: 0, max: 600, step: 5 },
   { key: 'roundRestSec', label: 'Descanso entre rondas (seg)', min: 0, max: 600, step: 5 },
-  { key: 'prepSec', label: 'Cuenta antes de partir (seg)', min: 0, max: 120, step: 5 },
+  { key: 'prepSec', label: 'Cuenta antes de empezar (seg)', min: 0, max: 120, step: 5 },
   { key: 'coolSec', label: 'Enfriamiento al final (seg)', min: 0, max: 900, step: 5 },
 ];
 

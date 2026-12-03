@@ -71,7 +71,7 @@ function BackupActive() {
     off: 'Respaldo apagado',
     syncing: 'Sincronizando…',
     ok: 'Todo al día',
-    pending: 'Pendiente: se sube apenas haya conexión.',
+    pending: 'Pendiente: se sube en cuanto haya conexión.',
     signed_out: 'Tu sesión se cerró en este teléfono. El respaldo está en pausa: vuelve a entrar con tu correo.',
   }[status];
   // Vuelve a la pantalla de entrar, en modo «Ya tengo cuenta». Lo del teléfono no se toca.

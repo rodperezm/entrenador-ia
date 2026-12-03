@@ -16,7 +16,7 @@ export const EXTRA_KB_BATCH1: ExerciseInput[] = [
   {
     id: 'kb_dead_stop_swing',
     name: 'Swing con pausa en el suelo',
-    description: 'Cada swing parte desde el suelo: enseña a cargar la cadera antes del swing continuo.',
+    description: 'Cada swing empieza desde el suelo: enseña a cargar la cadera antes del swing continuo.',
     blocks: ['main_strength'],
     groups: ['legs', 'core'],
     pattern: 'hinge',
@@ -46,7 +46,7 @@ export const EXTRA_KB_BATCH1: ExerciseInput[] = [
     mistakes: ['Hacer sentadilla en vez de bisagra.', 'Subir la pesa con los hombros.'],
     kb: {
       grip: 'two_hand_handle',
-      start: 'Pesa en el suelo frente a ti, como en la posición de partida del swing.',
+      start: 'Pesa en el suelo frente a ti, como en la posición inicial del swing.',
       hinge: HINGE_CUES,
       drill: 'kb_deadlift',
       lumbar: [BRACE, 'Cada repetición empieza con la espalda neutra: si se curva, para y reinicia.'],
@@ -85,15 +85,15 @@ export const EXTRA_KB_BATCH1: ExerciseInput[] = [
     steps: [
       'Pesa en el suelo, un paso delante de los pies. Bisagra y toma el asa con las dos manos.',
       'Inclina la pesa hacia ti y lánzala hacia atrás entre las piernas, alto, cerca de la ingle, como el pase del centro en el fútbol americano.',
-      'Déjala volver hacia adelante sin pararte del todo: sigues en la bisagra y la pesa va y viene como un péndulo, 2 o 3 veces.',
+      'Déjala volver hacia adelante sin ponerte de pie del todo: sigues en la bisagra y la pesa va y viene como un péndulo, 2 o 3 veces.',
       'En la última vuelta adelante, apóyala de nuevo en el suelo, en el mismo lugar. Repite desde cero.',
     ],
     cues: ['Los antebrazos pegados a la parte de adentro de los muslos.', 'Espalda recta y mirada al frente, unos metros adelante.'],
-    mistakes: ['Hacer sentadilla en vez de bisagra.', 'Lanzar la pesa baja, cerca de las rodillas.', 'Pararse de golpe: eso ya es el swing.'],
+    mistakes: ['Hacer sentadilla en vez de bisagra.', 'Lanzar la pesa baja, cerca de las rodillas.', 'Ponerse de pie de golpe: eso ya es el swing.'],
     breathing: 'Exhala corto cuando la pesa va hacia atrás.',
     kb: {
       grip: 'two_hand_handle',
-      start: 'Pesa en el suelo frente a ti, como en la posición de partida del swing.',
+      start: 'Pesa en el suelo frente a ti, como en la posición inicial del swing.',
       hinge: HINGE_CUES,
       drill: 'kb_deadlift',
       lumbar: [BRACE, 'Cada repetición empieza con la espalda neutra: si se curva, para y reinicia.'],
@@ -406,7 +406,7 @@ export const EXTRA_KB_BATCH1: ExerciseInput[] = [
     rx: { sets: 3, reps: [6, 10], rest: 90, tempo: '3010' },
     previous: ['kb_split_squat'],
     steps: [
-      'De espaldas a una banca firme o un escalón, apoya el empeine de un pie atrás.',
+      'De espaldas a un banco firme o un escalón, apoya el empeine de un pie atrás.',
       'Pesa en goblet o colgando del lado de la pierna de atrás.',
       'Baja en 3 segundos hasta que el muslo de adelante quede casi paralelo.',
       'Sube empujando con el talón de adelante. Termina el lado y cambia.',

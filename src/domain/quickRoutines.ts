@@ -78,7 +78,7 @@ export const QUICK_ROUTINES: QuickRoutine[] = [
     tone: 'violet',
     exerciseIds: ['stretch_calf_wall', 'stretch_hamstring_supine', 'stretch_quad_standing', 'straight_leg_raise', 'glute_bridge'],
     caution:
-      'Es movilidad suave, no un tratamiento. Muévete solo hasta donde no duela; si la rodilla duele, se hincha o se traba, detente y consulta a un profesional de la salud.',
+      'Es movilidad suave, no un tratamiento. Muévete solo hasta donde no duela; si la rodilla duele, se hincha o se bloquea, detente y consulta a un profesional de la salud.',
   },
   {
     id: 'posture',
@@ -119,7 +119,7 @@ export const QUICK_ROUTINES: QuickRoutine[] = [
     tone: 'gold',
     exerciseIds: ['jumping_jacks', 'wrist_mobility', 'arm_circles', 'worlds_greatest_stretch', 'lateral_shuffle'],
     intro:
-      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo de a poco: al terminar deberías sentirte caliente, no cansado.',
+      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo poco a poco: al terminar deberías sentirte caliente, no cansado.',
   },
   {
     // Todo de pie, para hacerlo en la cancha apoyado en la reja. En pádel lo que más se lesiona es el
@@ -154,7 +154,7 @@ export const QUICK_ROUTINES: QuickRoutine[] = [
     tone: 'orange',
     exerciseIds: ['jumping_jacks', 'leg_swings_side', 'worlds_greatest_stretch', 'air_squat', 'lateral_shuffle'],
     intro:
-      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo de a poco: al terminar deberías sentirte caliente, no cansado.',
+      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo poco a poco: al terminar deberías sentirte caliente, no cansado.',
   },
 ];
 

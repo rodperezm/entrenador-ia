@@ -157,9 +157,9 @@ export function meters(records: TapeRecord[], folds: FoldRecord[], profile: Body
       const cuts: [number, number] = [0.5, 0.6];
       const next =
         ice.now >= 0.6
-          ? `Amarillo con cintura bajo ${fmtNum(0.6 * h)} cm`
+          ? `Amarillo con cintura de menos de ${fmtNum(0.6 * h)} cm`
           : ice.now >= 0.5
-            ? `Verde con cintura bajo ${fmtNum(0.5 * h)} cm`
+            ? `Verde con cintura de menos de ${fmtNum(0.5 * h)} cm`
             : 'En verde';
       out.push(meter({ key: 'ice', title: 'Cintura-estatura', ...ice, cuts, digits: 3, unit: '', next, step: 0.005 }));
     }
@@ -203,7 +203,7 @@ export function meters(records: TapeRecord[], folds: FoldRecord[], profile: Body
       const next =
         target == null
           ? 'En verde'
-          : `${imc.now >= 30 ? 'Amarillo' : 'Verde'} bajo ${fmtNum(target)} kg · faltan ${fmtNum(lastWeight - target)} kg`;
+          : `${imc.now >= 30 ? 'Amarillo' : 'Verde'} con menos de ${fmtNum(target)} kg · faltan ${fmtNum(lastWeight - target)} kg`;
       out.push(meter({ key: 'imc', title: 'IMC', ...imc, cuts, digits: 1, unit: '', next, step: 0.1 }));
     }
   }
@@ -216,7 +216,7 @@ export function meters(records: TapeRecord[], folds: FoldRecord[], profile: Body
     const next =
       target == null
         ? 'En verde'
-        : `${icc.now >= cuts[1] ? 'Amarillo' : 'Verde'} con cintura bajo ${fmtNum(target * lastHip)} cm`;
+        : `${icc.now >= cuts[1] ? 'Amarillo' : 'Verde'} con cintura de menos de ${fmtNum(target * lastHip)} cm`;
     out.push(meter({ key: 'icc', title: 'Cintura-cadera', ...icc, cuts, digits: 3, unit: '', next, step: 0.005 }));
   }
   return out;

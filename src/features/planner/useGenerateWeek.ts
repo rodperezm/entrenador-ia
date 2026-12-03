@@ -160,7 +160,7 @@ export function useGenerateWeek() {
       );
       const request = { ...full, week: full.week.filter((d) => remaining.includes(d.day)) };
       if (!request.week.length) {
-        setNotice('Los días que faltan los arma la app (Movilidad o Elongación): no hace falta la IA.');
+        setNotice('Los días que faltan los arma la app (Movilidad o Estiramiento): no hace falta la IA.');
         return;
       }
       const { plan: aiPlan } = await generateWeekWithAi(request, week);

@@ -25,7 +25,7 @@ export default function LadderScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {noImpulse ? (
         <Text style={styles.lead}>
-          15 pasos, de la bisagra al snatch. Como estás partiendo y tienes más de {SENIOR_AGE} años, tu camino
+          15 pasos, de la bisagra al snatch. Como estás empezando y tienes más de {SENIOR_AGE} años, tu camino
           salta los pasos con impulso (swing, clean y snatch) y termina en la levantada turca. Avanzas cuando
           dominas la técnica de cada uno, a tu ritmo.
         </Text>

@@ -53,7 +53,11 @@ export function KettlebellAdviceCard() {
         No reemplaza la que tienes: la de {advice.currentKg} kg sigue sirviendo para press y brazos, y la nueva va para
         piernas, cadera y remos. Si no la consigues, seguimos progresando con más series y más tensión.
       </Text>
-      <Button label="Ya la tengo: agregarla a mi perfil" onPress={() => router.push('/onboarding')} />
+      {/* Abre solo el paso de la kettlebell, no el registro entero. */}
+      <Button
+        label="Ya la tengo: agregarla a mi perfil"
+        onPress={() => router.push({ pathname: '/onboarding', params: { edit: 'equipment' } })}
+      />
       <Button label="Ahora no" variant="ghost" onPress={notNow} />
     </View>
   );

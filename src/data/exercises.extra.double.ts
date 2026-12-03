@@ -9,7 +9,7 @@ const HINGE_CUES = [
 ];
 const BRACE = 'Activa el core (bracing) antes de cada repetición.';
 const RIBS_DOWN = 'Costillas abajo y glúteos apretados: si arqueas la espalda, baja el peso.';
-const PICK_UP = 'Levanta y baja las pesas de a una o con bisagra, nunca curvando la espalda.';
+const PICK_UP = 'Levanta y baja las pesas de una en una o con bisagra, nunca curvando la espalda.';
 
 export const EXTRA_DOUBLE: ExerciseInput[] = [
   {
@@ -216,7 +216,7 @@ export const EXTRA_DOUBLE: ExerciseInput[] = [
     rx: { sets: 3, reps: [6, 10], rest: 90 },
     previous: ['kb_floor_press'],
     steps: [
-      'Acuéstate entre las pesas con las rodillas flectadas.',
+      'Acuéstate entre las pesas con las rodillas flexionadas.',
       'Rueda hacia un lado para tomar cada pesa y llévalas al pecho.',
       'Empuja ambas hacia el techo hasta estirar los brazos.',
       'Baja lento hasta apoyar los brazos en el suelo y vuelve a empujar.',
@@ -227,7 +227,7 @@ export const EXTRA_DOUBLE: ExerciseInput[] = [
     kb: {
       grip: 'rack',
       start: 'Acostado, con una pesa sobre cada lado del pecho.',
-      lumbar: ['Espalda baja apoyada y abdomen firme.', 'Si las pesas son muy pesadas, sube y baja de a una.'],
+      lumbar: ['Espalda baja apoyada y abdomen firme.', 'Si las pesas son muy pesadas, sube y baja de una en una.'],
       weights: [8, 12, 20],
       prereq: ['kb_floor_press'],
     },
@@ -311,7 +311,7 @@ export const EXTRA_DOUBLE: ExerciseInput[] = [
     ],
     cues: ['Camina alto, sin que las pesas te tiren.', 'Mantén el abdomen firme y respira.'],
     mistakes: ['Encoger los hombros.', 'Inclinarte hacia adelante.'],
-    breathing: 'Respira corto y parejo, sin soltar el abdomen.',
+    breathing: 'Respira corto y constante, sin soltar el abdomen.',
     kb: {
       grip: 'one_hand_handle',
       start: 'De pie, con una pesa en cada mano a los costados.',
@@ -347,13 +347,13 @@ export const EXTRA_DOUBLE: ExerciseInput[] = [
     previous: ['kb_rack_carry'],
     steps: [
       'Lleva las dos pesas al rack, con los antebrazos cerca del cuerpo.',
-      'Párate recto, con las costillas cerradas.',
+      'Ponte de pie, recto, con las costillas cerradas.',
       'Camina con pasos cortos, sin arquear la espalda.',
       'Baja las pesas con control al terminar.',
     ],
     cues: ['Aprieta glúteos y abdomen en cada paso.', 'Muñecas rectas.'],
     mistakes: ['Arquear la espalda.', 'Dejar caer los codos hacia afuera.'],
-    breathing: 'Respira corto y parejo, sin soltar el abdomen.',
+    breathing: 'Respira corto y constante, sin soltar el abdomen.',
     kb: {
       grip: 'rack',
       start: 'De pie, con ambas pesas en rack.',

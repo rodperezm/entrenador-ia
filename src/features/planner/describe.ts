@@ -14,7 +14,7 @@ export function dayTypeLabel(d: DayConfig, hasConditions: boolean, focus?: DayFo
     );
   }
   if (b.prehab.enabled) parts.push(hasConditions ? 'Cuidado' : 'Movilidad');
-  if (b.cooldown.enabled && !b.main.enabled) parts.push('Elongación');
+  if (b.cooldown.enabled && !b.main.enabled) parts.push('Estiramiento');
   return parts.join(' + ') || 'Sin partes';
 }
 

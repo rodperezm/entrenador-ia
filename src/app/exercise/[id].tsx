@@ -150,7 +150,7 @@ export default function ExerciseDetail() {
       <Progression e={e} />
 
       {e.cooldownStretchIds.length > 0 && (
-        <Section title="Elongación recomendada">
+        <Section title="Estiramiento recomendado">
           {e.cooldownStretchIds.map((id) => (
             <ExerciseLink key={id} id={id} />
           ))}

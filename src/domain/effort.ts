@@ -35,7 +35,7 @@ export const EFFORT_OPTIONS: Record<Exclude<EffortKind, 'none'>, { label: string
     { label: 'Bastante (15 s o más)', rpe: 6 },
     { label: 'Un poco (5–10 s)', rpe: 8 },
     { label: 'Justo', rpe: 9 },
-    { label: 'No alcancé', rpe: 10 },
+    { label: 'No llegué', rpe: 10 },
   ],
 };
 

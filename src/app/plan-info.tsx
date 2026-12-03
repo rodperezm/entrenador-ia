@@ -37,15 +37,15 @@ export default function PlanInfoScreen() {
       <View style={styles.row}>
         <Text style={styles.rowTitle}>Fuerza</Text>
         <Text style={styles.body}>
-          Siempre con Calentamiento y Elongación. Puedes sumar {care}. Necesita al menos 20 minutos.
+          Siempre con Calentamiento y Estiramiento. Puedes sumar {care}. Necesita al menos 20 minutos.
         </Text>
       </View>
       <View style={styles.row}>
         <Text style={styles.rowTitle}>{care}</Text>
-        <Text style={styles.body}>Siempre con un calentamiento suave. Puedes sumar Elongación.</Text>
+        <Text style={styles.body}>Siempre con un calentamiento suave. Puedes sumar Estiramiento.</Text>
       </View>
       <View style={styles.row}>
-        <Text style={styles.rowTitle}>Elongación</Text>
+        <Text style={styles.rowTitle}>Estiramiento</Text>
         <Text style={styles.body}>Puede ir sola: estira lento y sin forzar.</Text>
       </View>
 
@@ -62,7 +62,7 @@ export default function PlanInfoScreen() {
       </Text>
       <Text style={styles.body}>
         Avanzas de semana cuando la cumples: con al menos la mitad de tus días de fuerza entrenados. Si una semana no
-        alcanzas, la repites, así nunca llegas a la más exigente sin haber hecho la anterior.
+        la cumples, la repites, así nunca pasas a la más exigente sin haber hecho la anterior.
       </Text>
 
       <Text style={styles.section}>Cada semana</Text>

@@ -33,8 +33,8 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     ],
     rx: { sets: 3, reps: [8, 12], rest: 75 },
     steps: [
-      'Acuéstate boca arriba con las rodillas flectadas y la pesa sobre el pecho, tomada con las dos manos.',
-      'Estira los brazos hacia el techo y mantén los codos apenas flectados.',
+      'Acuéstate boca arriba con las rodillas flexionadas y la pesa sobre el pecho, tomada con las dos manos.',
+      'Estira los brazos hacia el techo y mantén los codos apenas flexionados.',
       'Baja la pesa lento hacia atrás de la cabeza, hasta donde mantengas la espalda baja en el suelo.',
       'Tira de vuelta con los dorsales hasta tener la pesa sobre el pecho.',
     ],
@@ -147,13 +147,13 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     next: ['kb_rack_carry'],
     steps: [
       'Levanta la pesa con las dos manos y déjala apoyada contra el pecho.',
-      'Junta los codos hacia el cuerpo y párate recto.',
+      'Junta los codos hacia el cuerpo y ponte de pie, recto.',
       'Camina con pasos cortos y firmes.',
       'Al terminar, baja la pesa con la cadera atrás, sin curvar la espalda.',
     ],
     cues: ['Camina alto, como si te tiraran de la coronilla.', 'La pesa no se separa del pecho.'],
     mistakes: ['Echar el cuerpo hacia atrás.', 'Aguantar la respiración.'],
-    breathing: 'Respira corto y parejo, sin soltar el abdomen.',
+    breathing: 'Respira corto y constante, sin soltar el abdomen.',
     kb: {
       grip: 'two_hand_horns',
       start: 'De pie, con la pesa contra el pecho, tomada de los cuernos.',
@@ -193,7 +193,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     ],
     cues: ['Aprieta el asa como si quisieras romperla.', 'Si la pesa se tambalea, reduce el paso.'],
     mistakes: ['Usar demasiado peso.', 'Inclinarse hacia un lado.'],
-    breathing: 'Respira corto y parejo, sin soltar el abdomen.',
+    breathing: 'Respira corto y constante, sin soltar el abdomen.',
     kb: {
       grip: 'bottoms_up',
       start: 'De pie, con la pesa boca abajo a la altura del hombro.',
@@ -238,7 +238,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     ],
     cues: ['Se mueve la pesa, no la cadera.', 'Glúteos firmes y pecho quieto.'],
     mistakes: ['Girar el tronco para acompañar la pesa.', 'Hacer el cambio de mano sin mirar el control.'],
-    breathing: 'Respira parejo durante toda la serie.',
+    breathing: 'Respira de forma constante durante toda la serie.',
     kb: {
       grip: 'one_hand_handle',
       start: 'De pie, con la pesa frente a los muslos.',
@@ -278,7 +278,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     ],
     cues: ['La espalda queda recta y quieta.', 'Baja con la cadera, no con la columna.'],
     mistakes: ['Curvar la espalda para alcanzar la pesa.', 'Levantar el tronco en cada pase.'],
-    breathing: 'Respira parejo durante toda la serie.',
+    breathing: 'Respira de forma constante durante toda la serie.',
     kb: {
       grip: 'one_hand_handle',
       start: 'En bisagra, con la pesa colgando entre las piernas.',
@@ -310,7 +310,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     rx: { sets: 3, reps: [8, 12], rest: 60 },
     previous: ['reverse_crunch'],
     steps: [
-      'Acuéstate boca arriba con las rodillas flectadas y los pies apoyados.',
+      'Acuéstate boca arriba con las rodillas flexionadas y los pies apoyados.',
       'Sujeta la pesa sobre el pecho con las dos manos.',
       'Levanta los omóplatos del suelo acercando las costillas a la cadera.',
       'Baja lento, sin dejar caer la cabeza.',
@@ -391,7 +391,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     steps: [
       'Separa los pies bastante más que los hombros, con las puntas un poco hacia afuera.',
       'Sujeta la pesa con las dos manos, colgando frente a ti.',
-      'Baja flectando rodillas y cadera, con el pecho alto.',
+      'Baja flexionando rodillas y cadera, con el pecho alto.',
       'Sube empujando el suelo y aprieta los glúteos arriba.',
     ],
     cues: ['Las rodillas siguen la dirección de los pies.', 'El tronco se mantiene alto.'],
@@ -477,7 +477,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     previous: ['kb_box_squat'],
     next: ['pistol_squat'],
     steps: [
-      'Párate de espaldas a una silla firme, apoyado en una pierna.',
+      'Ponte de pie, de espaldas a una silla firme, apoyado en una pierna.',
       'Estira la otra pierna hacia adelante y lleva los brazos al frente.',
       'Baja lento hasta sentarte en la silla, sin dejarte caer.',
       'Empuja el suelo con todo el pie y vuelve a subir.',
@@ -512,7 +512,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     rx: { sets: 3, reps: [3, 6], rest: 120 },
     previous: ['box_pistol_squat'],
     steps: [
-      'Párate en una pierna, con la otra estirada al frente y los brazos adelante.',
+      'Ponte de pie sobre una pierna, con la otra estirada al frente y los brazos adelante.',
       'Baja lento llevando la cadera atrás y abajo, con el talón apoyado.',
       'Llega hasta abajo sin soltar la tensión.',
       'Empuja el suelo con todo el pie y sube.',
@@ -595,8 +595,8 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
     previous: ['kb_jerk'],
     steps: [
       'Desde el swing a una mano, lleva la pesa al rack con un clean.',
-      'Flecta apenas las rodillas y empuja con piernas y hombro.',
-      'Vuelve a flectar las rodillas para recibir la pesa con el brazo estirado arriba.',
+      'Flexiona apenas las rodillas y empuja con piernas y hombro.',
+      'Vuelve a flexionar las rodillas para recibir la pesa con el brazo estirado arriba.',
       'Devuélvela al rack, bájala entre las piernas y encadena la siguiente.',
     ],
     cues: ['Cada repetición se ve igual a la anterior.', 'Si pierdes técnica, termina la serie.'],

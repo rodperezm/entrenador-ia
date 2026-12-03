@@ -112,7 +112,7 @@ export function UnfinishedWorkoutCard() {
       <Text style={styles.text}>
         {DAY_LONG[draft.day]} · {setsLabel(draft.logs.length)}.{' '}
         {resumable
-          ? 'Puedes seguir donde quedaste.'
+          ? 'Puedes seguir donde lo dejaste.'
           : 'Ya no se puede retomar (cambió la rutina o pasó mucho tiempo), pero puedes guardar lo que hiciste.'}
       </Text>
       {resumable ? (
@@ -150,10 +150,10 @@ export function ResumePrompt({
       <Text style={styles.text}>
         {DAY_LONG[draft.day]} · {setsLabel(draft.logs.length)}.{' '}
         {resumable
-          ? '¿Quieres seguir donde quedaste?'
+          ? '¿Quieres seguir donde lo dejaste?'
           : 'No se puede retomar aquí, pero puedes guardar lo que hiciste antes de empezar otro.'}
       </Text>
-      {resumable && <Button label="Retomar donde quedé" onPress={onResume} />}
+      {resumable && <Button label="Retomar donde lo dejé" onPress={onResume} />}
       <Button label="Guardar lo que hice" variant={resumable ? 'secondary' : 'primary'} onPress={onKeep} />
       <Button label="Descartarlo y empezar de nuevo" variant="ghost" onPress={onDiscard} />
     </View>

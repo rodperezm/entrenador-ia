@@ -120,9 +120,9 @@ export function AfterWarmupQuestion({
 export function checkInMessage(c: CheckIn, day: { warmup: boolean; strength: boolean }): string | null {
   if (c.afterWarmup === 'activated') return 'Tu cuerpo respondió. ¡Vamos!';
   if (c.afterWarmup === 'tired') return 'Hoy una serie menos. Deja 2 o 3 repeticiones en reserva.';
-  if (c.afterWarmup === 'very_tired') return 'Hoy técnica y movimiento, con peso cómodo. Cuenta igual.';
+  if (c.afterWarmup === 'very_tired') return 'Hoy técnica y movimiento, con peso cómodo. También cuenta.';
   if (c.arrival === 'tired') {
-    if (!day.strength) return 'Elongar con cansancio hace bien. Hazlo a tu ritmo, sin forzar.';
+    if (!day.strength) return 'Estirar con cansancio ayuda. Hazlo a tu ritmo, sin forzar.';
     if (!day.warmup)
       return 'Empieza suave y mira cómo responde tu cuerpo. Si sigues cansado, deja 2 o 3 repeticiones en reserva.';
     return 'Hagamos el calentamiento y vemos cómo te sientes.';

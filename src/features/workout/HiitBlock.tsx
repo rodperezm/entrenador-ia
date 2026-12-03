@@ -73,7 +73,7 @@ export function HiitBlock({
       return (
         <View style={[styles.screen, styles.end, { paddingTop: topInset + spacing.lg }]}>
           <Text style={styles.title}>Bloque sin registrar</Text>
-          <Text style={styles.hint}>No alcanzaste a completar un ejercicio.</Text>
+          <Text style={styles.hint}>No llegaste a completar un ejercicio.</Text>
           <Button label="Volver" onPress={onCancel} />
         </View>
       );

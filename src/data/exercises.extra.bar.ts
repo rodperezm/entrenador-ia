@@ -29,7 +29,7 @@ export const EXTRA_BAR: ExerciseInput[] = [
     rx: { sets: 1, reps: [8, 10], rest: 0 },
     steps: [
       'De pie, toma la barra con las manos bien separadas.',
-      'Con los brazos estirados, llévala por sobre la cabeza hasta atrás de la cadera.',
+      'Con los brazos estirados, llévala por encima de la cabeza hasta atrás de la cadera.',
       'Vuelve por el mismo camino, lento.',
     ],
     cues: ['Si se doblan los codos, abre más las manos.', 'Costillas abajo: no arquees la espalda.'],
@@ -56,7 +56,7 @@ export const EXTRA_BAR: ExerciseInput[] = [
       'Pon la barra a lo largo de la espalda: toca la cabeza, la espalda alta y el sacro.',
       'Una mano la sujeta detrás del cuello y la otra en la zona lumbar.',
       'Lleva la cadera atrás con rodillas suaves, sin que la barra se despegue de los tres puntos.',
-      'Vuelve a pie apretando glúteos.',
+      'Vuelve a ponerte de pie apretando glúteos.',
     ],
     cues: ['La cadera va atrás, no abajo.', 'Si se despega la cabeza o el sacro, sube un poco.'],
     tags: ['hinge_drill'],
@@ -161,7 +161,7 @@ export const EXTRA_BAR: ExerciseInput[] = [
   {
     id: 'stretch_bar_chest_opener',
     name: 'Apertura de pecho con barra de activación',
-    description: 'Elongación de pecho y hombro anterior con la barra detrás.',
+    description: 'Estiramiento de pecho y hombro anterior con la barra detrás.',
     blocks: ['cooldown'],
     groups: ['chest', 'shoulders'],
     pattern: 'stretch',
@@ -176,13 +176,13 @@ export const EXTRA_BAR: ExerciseInput[] = [
     steps: [
       'De pie, toma la barra detrás de la espalda con las palmas hacia adelante.',
       'Saca el pecho y junta las escápulas.',
-      'Aleja la barra de la espalda hasta sentir la elongación, sin dolor.',
+      'Aleja la barra de la espalda hasta sentir el estiramiento, sin dolor.',
     ],
   },
   {
     id: 'stretch_bar_side_bend',
     name: 'Inclinación lateral con barra de activación',
-    description: 'Elongación de dorsal y costado con los brazos arriba.',
+    description: 'Estiramiento de dorsal y costado con los brazos arriba.',
     blocks: ['cooldown'],
     groups: ['back', 'core'],
     pattern: 'stretch',

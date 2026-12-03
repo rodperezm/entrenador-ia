@@ -16,6 +16,7 @@ import {
   toggleZone,
 } from '@/domain/careZones';
 import type { LocalProfile, Sex } from '@/domain/schema';
+import { useWebBack } from '@/lib/webBack';
 import { colors, display, radius, spacing } from '@/theme';
 import { BodyZonePicker } from './BodyZonePicker';
 
@@ -27,6 +28,8 @@ type Props = { conditions: Conditions; sex: Sex | null; onChange: (conditions: C
 
 export function CareZonesStep({ conditions, sex, onChange }: Props) {
   const [asking, setAsking] = useState<CareZoneId | null>(null);
+  // «Atrás» del teléfono (Android) cierra la pregunta, en vez de retroceder con ella abierta.
+  useWebBack(asking != null, () => setAsking(null));
   const zones = careZonesOf(conditions);
   const selected = zones.map((z) => z.id);
   const count = protectedCount(conditions, EXERCISES);

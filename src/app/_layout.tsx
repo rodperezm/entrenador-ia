@@ -19,6 +19,10 @@ import { colors, display } from '@/theme';
 // Si una pantalla falla, se muestra este aviso en vez de quedar en blanco.
 export { ErrorScreen as ErrorBoundary } from '@/components/ErrorScreen';
 
+// Si la app se abre o se recarga en una pantalla interior (aviso de versión nueva, el teléfono la
+// cerró y la reabrió), debajo quedan las pestañas: así siempre hay flecha para volver.
+export const unstable_settings = { anchor: '(tabs)' };
+
 // Si la letra no llega en este tiempo (sin conexión la primera vez), la app parte igual con la del sistema.
 const FONT_WAIT_MS = 2500;
 

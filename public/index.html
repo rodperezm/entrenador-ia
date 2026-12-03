@@ -77,6 +77,12 @@
         overflow: hidden;
         background-color: #0e0f13;
       }
+      /* En Android, tirar la pantalla hacia abajo recargaba la app (y se perdía lo que se estaba
+         llenando). Las listas de la app siguen desplazándose igual; solo se apaga ese gesto. */
+      html,
+      body {
+        overscroll-behavior-y: none;
+      }
       /* These styles make the root element full-height */
       /* Instalada en iPhone, height: 100% no llega al borde: el alto se toma de la pantalla.
          El margen de arriba se aplica aquí; el de abajo, en WebSafeArea, para que cada barra

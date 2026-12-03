@@ -112,7 +112,7 @@ export function supportNote(
       return mv && prepares(e, mv);
     });
     const movements = [...new Set(hits.map((m) => movementOf(m)!))];
-    if (!movements.length) return main.length ? 'Entrada en calor general.' : null;
+    if (!movements.length) return main.length ? 'Calentamiento general.' : null;
     const first = movements.map((mv) => `${MOVEMENT_LABEL[mv]} (${hits.find((h) => movementOf(h) === mv)!.name.es})`);
     return `Prepara ${joinEs(first)}.`;
   }

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ProtectionNotice } from '@/components/ProtectionNotice';
 import { trainingStamp } from '@/domain/profileStamp';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
-import { Fragment, type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { Button, Stepper } from '@/components/ui';
@@ -72,8 +72,14 @@ const withGroups = (d: DayConfig, muscleGroups: MuscleGroupId[]): DayConfig => (
 });
 
 export default function DayScreen() {
-  const params = useLocalSearchParams<{ day: string }>();
+  const params = useLocalSearchParams<{ day: string; armar?: string }>();
   const parsed = DayOfWeek.safeParse(params.day);
+  if (!parsed.success) return null;
+  return <DayBody day={parsed.data} armar={params.armar === '1'} />;
+}
+
+// `armar`: se llega desde «Armar la rutina de hoy» y la rutina se arma sola al entrar.
+function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
   const { week, plan, updateDay, savePlan } = usePlan();
   const { sessions } = useHistory();
   const { profile } = useProfile();
@@ -81,8 +87,8 @@ export default function DayScreen() {
   const { generate, generating, notice } = useGenerateWeek();
   // Ajustes en borrador: solo se guardan al confirmar «Rehacer con estos ajustes».
   const [draft, setDraft] = useState<DayConfig | null>(null);
-  if (!parsed.success) return null;
-  const day = parsed.data;
+  const [justArmed, setJustArmed] = useState(false);
+  const autoArmed = useRef(false);
   const cfg = week.days.find((d) => d.day === day)!;
 
   const hasConditions = (profile?.conditions.length ?? 0) > 0;
@@ -204,6 +210,19 @@ export default function DayScreen() {
     await rebuildNeighbors(nextWeek, saved);
   };
 
+  // Arma o actualiza la rutina con un toque, tal como está configurado el día.
+  const armNow = async () => {
+    await rebuild(dayPlan ? current : cfg);
+    setJustArmed(true);
+  };
+  // Desde «Armar la rutina de hoy»: se arma al entrar, una sola vez y solo si hace falta.
+  useEffect(() => {
+    if (!armar || autoArmed.current || !profile || !cfg.active || weekEmpty) return;
+    if (dayPlan && !stale) return;
+    autoArmed.current = true;
+    // Fuera del efecto, para no cambiar el estado mientras la pantalla se está dibujando.
+    queueMicrotask(() => void armNow());
+  });
 
   const dismissTimeNotice = () => {
     if (!plan) return;
@@ -257,10 +276,13 @@ export default function DayScreen() {
             <Text style={styles.muted}>{dayIncludedNote(['cooldown'])}</Text>
           )}
           {stale && !editing && (
-            <Text style={styles.stale}>
-              Este día o tu perfil cambiaron desde que se armó esta rutina. Toca «Rehacer o ajustar este día» para
-              actualizarla.
-            </Text>
+            <>
+              <Text style={styles.stale}>Este día o tu perfil cambiaron desde que se armó esta rutina.</Text>
+              <Button label="Actualizar esta rutina" onPress={armNow} />
+            </>
+          )}
+          {justArmed && !stale && !editing && (
+            <Text style={styles.muted}>Listo: tu rutina de este día quedó armada con tus datos de ahora.</Text>
           )}
           {hasPainful && !editing && (
             <Text style={styles.stale}>
@@ -285,6 +307,7 @@ export default function DayScreen() {
           />
           <Button
             label="Empezar entrenamiento"
+            variant={stale && !editing ? 'ghost' : 'primary'}
             onPress={() => router.push({ pathname: '/workout/[day]', params: { day } })}
           />
           {profile && !editing && (
@@ -354,7 +377,7 @@ export default function DayScreen() {
           {!editing && (
             <Button
               label="Rehacer o ajustar este día"
-              variant={stale || hasPainful ? 'primary' : 'ghost'}
+              variant={hasPainful && !stale ? 'primary' : 'ghost'}
               onPress={openAdjust}
             />
           )}
@@ -558,7 +581,7 @@ function AdjustPanel({
           {cfg.blocks.main.enabled && (
             <Text style={styles.muted}>
               Fuerza necesita al menos 20 min. Con menos tiempo, elige {dayPartLabel('prehab', hasConditions)} o
-              Elongación.
+              Estiramiento.
             </Text>
           )}
           <Text style={styles.muted}>{estimateLabel}</Text>
@@ -592,7 +615,7 @@ function AdjustPanel({
               title={mobility ? 'Movilidad' : dayPartLabel('prehab', hasConditions)}
               description={
                 mobility
-                  ? 'Primero movilidad activa y después elongación.'
+                  ? 'Primero movilidad activa y después estiramiento.'
                   : 'Prioriza ejercicios para cuidar tus zonas.'
               }
             >
@@ -653,7 +676,7 @@ function AdjustPanel({
           )}
 
           {showCounts && cfg.blocks.cooldown.enabled && (
-            <BlockCard title="Elongación" description="Estiramientos de los músculos trabajados en la sesión.">
+            <BlockCard title="Estiramiento" description="Estiramientos de los músculos trabajados en la sesión.">
               <CountRow
                 auto={partCount('cooldown', cfg, level)}
                 count={cfg.blocks.cooldown.exerciseCount}

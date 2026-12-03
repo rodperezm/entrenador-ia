@@ -52,6 +52,44 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.31.0 · 2 de diciembre de 2026
+
+Revisión de uso en Android y español neutro: el botón «atrás» del teléfono ya no saca de la app a medio camino, la rutina del día se arma con un toque y los textos dejan los giros chilenos. **Publicada solo en pruebas (GitHub y Supabase `kettai-pruebas`) el 2 de diciembre; falta producción.**
+
+**Qué cambia para la persona**
+
+- En Android, el botón «atrás» del teléfono cierra lo que está abierto (menú, preguntas, avisos) o retrocede un paso del registro, en vez de salir de la pantalla. Durante un entrenamiento pregunta antes de salir.
+- En Android, tirar la pantalla hacia abajo ya no recarga la app a mitad de un entrenamiento.
+- «Armar la rutina de hoy» arma la rutina de inmediato; antes abría el día y había que tocar otro botón.
+- Al saltar el último ejercicio que queda, la app pregunta si quieres terminar; antes quedaba una pantalla sin salida.
+- En el registro, si «Continuar» está apagado, la app dice qué falta completar.
+- La página de instalación muestra un botón «INSTALAR KETTAI» cuando el teléfono lo permite.
+- El aviso de kettlebell más pesada abre solo el paso de la pesa, y «Completar mis datos» abre solo ese paso, no el registro entero.
+- Al abrir un enlace directo a una pantalla interna aparece la flecha para volver.
+- Español neutro: «elongar» pasa a «estirar» (el bloque se llama «Estiramiento»), «partir» a «empezar», «flectar» a «flexionar», «pararse» a «ponerse de pie», «banca» a «banco», «piso» a «suelo», «cola» a «cadera», «al tiro» a «al instante», entre otros. En el registro, «kinesiólogo» pasa a «fisioterapeuta».
+- Las explicaciones que escribe la IA también van en español neutro.
+
+**Qué cambia por dentro**
+
+- App: `src/lib/webBack.ts` (nuevo), el gancho `useWebBack`, que captura el «atrás» del navegador. Lo usan `src/app/onboarding.tsx`, `src/app/workout/[day].tsx`, `src/components/HeaderMenu.tsx`, `src/components/ConfirmDialog.tsx` y `src/features/onboarding/CareZonesStep.tsx`.
+- App: `src/app/day/[day].tsx` se separa en `DayScreen` y `DayBody` y acepta el parámetro `armar` para armar la rutina al entrar; `src/app/(tabs)/index.tsx` lo envía.
+- App: `src/app/_layout.tsx` declara `unstable_settings = { anchor: '(tabs)' }`.
+- Página: `public/index.html` (`overscroll-behavior-y: none`) y `public/instalar.html` (manifiesto y botón de instalación).
+- App: 131 filas de la revisión de textos cambiadas en `src/` (ejercicios, registro, explicaciones, guías). Las pruebas de `tests/bodyProgress.test.ts` se ajustaron a los textos nuevos (229 en total).
+- Función de la IA: `supabase/functions/generate-plan/prompt.ts` pide «español neutro (sin modismos de ningún país)» en vez de «español de Chile» y dice «estiramiento» en vez de «elongación». La rúbrica del juez del banco (`tools/banco/judge.ts`) pide lo mismo.
+- La base de datos no cambia.
+
+**Notas para quien siga el trabajo**
+
+- Cada decisión de texto está en `docs/Revision-espanol-neutro.xlsx` (hoja «Detalle», columna «Decisión»). Rodrigo decidió **dejar** «liviano», «tirón», «remate», «tetillas», «caliper», «cancha» y «balanza».
+- Términos y Privacidad (`src/content/terms.ts`, `src/app/privacy.tsx`) no se tocaron: sus filas quedaron como «Pendiente con el abogado» (incluye «kinesiólogo», «entregar información» y las menciones a Chile).
+- `useWebBack` agrega una entrada al historial del navegador mientras algo está abierto. Antes de navegar con `router` hay que esperar `release()`; si no, la navegación se cruza con el «atrás» propio.
+- No se pudo comprobar en el computador: un Android real, la instalación desde `instalar.html`, el «atrás» dentro de `ConfirmDialog`, el aviso de kettlebell más pesada y los pasos de una persona nueva después de crear la cuenta. Hay que probarlos en un teléfono Android con la dirección de pruebas.
+- Detalle conocido: con la pregunta «después del calentamiento» abierta, el «atrás» muestra la confirmación de salida recién después de responderla.
+- Los comentarios del código siguen diciendo «elongación» en algunos archivos; no se ven en la app.
+- Las instrucciones nuevas se probaron en el banco (corrida «espanol-neutro», ver `docs/banco-resultados.md`): sin faltas graves del revisor de reglas, sin «elongación» ni giros chilenos en las respuestas. **Orden para producción: primero la función de la IA, después la app.** Publicar `generate-plan` en producción es decisión de Rodrigo.
+- Volver atrás no pide cuidado especial: no cambia el formato de lo guardado en el teléfono ni la base.
+
 ### 1.30.0 · 2 de diciembre de 2026
 
 Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y la app habla de molestias, no de lesiones. **Publicada solo en pruebas (GitHub y Supabase `kettai-pruebas`) el 2 de diciembre; falta producción.**

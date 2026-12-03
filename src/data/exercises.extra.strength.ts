@@ -69,7 +69,7 @@ export const EXTRA_STRENGTH: ExerciseInput[] = [
     rx: { sets: 3, reps: [8, 12], rest: 60 },
     previous: ['kb_box_squat'],
     steps: [
-      'Frente a una banca firme o un escalón, pesa en goblet.',
+      'Frente a un banco firme o un escalón, pesa en goblet.',
       'Apoya todo el pie arriba y sube empujando con esa pierna.',
       'Baja controlando y alterna.',
     ],
@@ -137,7 +137,7 @@ export const EXTRA_STRENGTH: ExerciseInput[] = [
     rx: { sets: 3, reps: [10, 15], rest: 60, tempo: '2-1-1' },
     previous: ['glute_bridge'],
     steps: [
-      'Espalda alta apoyada en el borde de una banca firme (que no se mueva), pesa sobre la cadera.',
+      'Espalda alta apoyada en el borde de un banco firme (que no se mueva), pesa sobre la cadera.',
       'Empuja con los talones y sube la cadera hasta alinearla con rodillas y hombros.',
       'Aprieta glúteos arriba y baja lento.',
     ],
@@ -312,7 +312,7 @@ export const EXTRA_STRENGTH: ExerciseInput[] = [
   {
     id: 'kb_dead_clean',
     name: 'Clean desde el suelo',
-    description: 'La pesa parte quieta en el suelo y sube al hombro en un solo tirón, sin balanceo.',
+    description: 'La pesa empieza quieta en el suelo y sube al hombro en un solo tirón, sin balanceo.',
     blocks: ['main_strength'],
     groups: ['legs', 'back', 'arms'],
     pattern: 'hinge',
@@ -655,9 +655,9 @@ export const EXTRA_STRENGTH: ExerciseInput[] = [
     rx: { sets: 3, reps: [3, 6], rest: 90, tempo: '5-0-0' },
     next: ['pull_up', 'chin_up'],
     steps: [
-      'Súbete a una banca firme o un escalón y empieza con el mentón sobre la barra.',
+      'Súbete a un banco firme o un escalón y empieza con el mentón sobre la barra.',
       'Baja lo más lento que puedas (5 segundos).',
-      'Vuelve a subir con la banca y repite.',
+      'Vuelve a subir con el banco y repite.',
     ],
     stretches: ['stretch_child_pose'],
   },

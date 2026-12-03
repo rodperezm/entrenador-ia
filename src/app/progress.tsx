@@ -119,7 +119,7 @@ export default function ProgressScreen() {
           {p.thisWeek
             ? `Esta semana llevas ${plural(p.thisWeek, 'sesión', 'sesiones')}.`
             : 'Esta semana aún no registras sesiones.'}
-          {p.weeksInARow >= 2 ? ` Vas en ${p.weeksInARow} semanas seguidas.` : ''}
+          {p.weeksInARow >= 2 ? ` Ya llevas ${p.weeksInARow} semanas seguidas.` : ''}
         </Text>
       </Card>
 

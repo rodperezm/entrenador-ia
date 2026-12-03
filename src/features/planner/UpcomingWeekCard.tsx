@@ -45,7 +45,7 @@ export function UpcomingWeekCard({
           <Text style={styles.title}>Tu Semana {cycle.week} está lista</Text>
         </View>
         <Text style={styles.detail}>
-          {`Parte el ${starts}.${ready.generator === 'llm' ? ' La armó la IA con lo que registraste.' : ''} Desde el lunes la ves en Hoy y en Semana.`}
+          {`Empieza el ${starts}.${ready.generator === 'llm' ? ' La armó la IA con lo que registraste.' : ''} Desde el lunes la ves en Hoy y en Semana.`}
         </Text>
         {ready.days.map((d) => (
           <Text key={d.day} style={styles.item}>
@@ -81,7 +81,7 @@ export function UpcomingWeekCard({
         <Text style={styles.title}>Arma tu Semana {cycle.week}</Text>
       </View>
       <Text style={styles.detail}>
-        Parte el {starts}. La IA usa lo que registraste: pesos, esfuerzo y molestias.
+        Empieza el {starts}. La IA usa lo que registraste: pesos, esfuerzo y molestias.
         {generating ? '' : ' Puede tardar hasta un minuto y medio.'}
       </Text>
       {!generating && <WeekSports now={monday} />}
@@ -99,7 +99,7 @@ export function UpcomingWeekCard({
               router.push({ pathname: '/day/[day]', params: { day: today.day } });
             }}
           />
-          <Button label="Armar igual" variant="ghost" onPress={arm} />
+          <Button label="Armar de todos modos" variant="ghost" onPress={arm} />
         </View>
       ) : (
         <Button

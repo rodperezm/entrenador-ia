@@ -12,6 +12,8 @@
 <meta property="og:image" content="https://rodperezm.github.io/entrenador-ia/icon-512.png">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Con esto, si alguien instala desde esta guía sin abrir antes la app, se instala KETTAI (y no la guía). -->
+<link rel="manifest" href="manifest.json">
 <title>Instala KETTAI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -114,6 +116,11 @@ li:nth-child(even) .n{color:var(--lime)}
 .c-blue{background:#16324a;color:#cfe6f7}.c-blue p{color:#9cc4e4}
 .c-green{background:#12382a;color:#d3f3e1}.c-green p{color:#8fd9b0}
 .c-violet{background:#2b2440;color:#e2dbf7}.c-violet p{color:#bdb5e6}
+.quick{padding-block:26px 0;text-align:center}
+.quick[hidden]{display:none}
+.quick .cta{border:0;cursor:pointer;font:inherit}
+.quick .play svg{margin-left:0}
+.quick p{margin:14px auto 0;max-width:30ch;color:var(--muted);font-size:.98rem;line-height:1.4}
 .share{padding-block:8px 0;display:flex;justify-content:center}
 .share a{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-size:1.3rem;letter-spacing:.06em;color:var(--fg);border:1.5px solid var(--line);border-radius:999px;padding:12px 22px}
 .share a:focus-visible{outline:3px solid var(--lime);outline-offset:4px}
@@ -187,6 +194,15 @@ li:nth-child(even) .n{color:var(--lime)}
   <section class="warn band">
     <p class="k">ÁBRELA EN CHROME</p>
     <p>Usa Chrome para instalarla. Si el enlace se abre dentro de WhatsApp u otra app, ábrelo en Chrome.</p>
+  </section>
+
+  <!-- Solo aparece si Chrome permite instalar con un toque; si no, quedan los pasos de abajo. -->
+  <section class="quick band" id="quick" hidden>
+    <button class="cta" id="install" type="button">
+      <i class="play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6.5 11 12 16.5 17.5 11M5 20h14"/></svg></i>
+      <span>INSTALAR KETTAI</span>
+    </button>
+    <p id="quick-note">Con un toque queda en tu pantalla. Si prefieres, sigue los pasos de abajo.</p>
   </section>
 
   <section class="steps band">
@@ -263,6 +279,19 @@ li:nth-child(even) .n{color:var(--lime)}
     function ok(){b.textContent='COPIADO';setTimeout(function(){b.textContent='COPIAR'},1800)}
     function fallback(){var r=document.createRange();r.selectNodeContents(document.getElementById('link'));var s=getSelection();s.removeAllRanges();s.addRange(r)}
     try{navigator.clipboard.writeText(app).then(ok,fallback)}catch(e){fallback()}
+  });
+  // Android (Chrome): si el navegador ofrece instalar, se muestra un botón que lo hace con un toque.
+  var offer=null,quick=document.getElementById('quick'),note=document.getElementById('quick-note');
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();offer=e;quick.hidden=false});
+  document.getElementById('install').addEventListener('click',function(){
+    if(!offer)return;
+    offer.prompt();
+    offer=null;
+  });
+  window.addEventListener('appinstalled',function(){
+    document.getElementById('install').hidden=true;
+    quick.hidden=false;
+    note.textContent='Listo: KETTAI quedó instalada. Ábrela desde el ícono de tu pantalla.';
   });
   var guide=app+'instalar.html';
   document.getElementById('share').href='https://wa.me/?text='+encodeURIComponent('Estoy probando KETTAI, un entrenador de fuerza con kettlebell. Se instala en un minuto, en iPhone o Android: '+guide);

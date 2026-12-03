@@ -54,8 +54,8 @@ const KB_CORE = new Set([
 ]);
 
 const PURPOSE: Record<CycleInfo['week'], string> = {
-  1: 'Partimos con técnica y peso cómodo: el cuerpo aprende los movimientos antes de exigirle.',
-  2: 'Subimos el volumen de a poco: más series o repeticiones en tus ejercicios ancla.',
+  1: 'Empezamos con técnica y peso cómodo: el cuerpo aprende los movimientos antes de exigirle.',
+  2: 'Subimos el volumen poco a poco: más series o repeticiones en tus ejercicios ancla.',
   3: 'La semana más exigente del ciclo: más peso si tienes una kettlebell mayor; si no, más tensión.',
   4: 'Descarga: bajamos el volumen para que el cuerpo asimile lo trabajado y llegues fresco al próximo ciclo.',
 };
@@ -101,7 +101,7 @@ export function explainWeek(input: {
     ? 'Semana de preparación'
     : `Semana ${cycle.week} de 4 · ${cycle.weekName} · Ciclo ${cycle.block}, foco ${cycle.phaseName}`;
   const purpose = cycle.preparation
-    ? 'Tu ciclo parte el lunes: así cada semana tiene su propósito y sus descansos bien repartidos. Hasta entonces, días de técnica para que conozcas la app y los ejercicios. La primera semana del ciclo la arma la IA.'
+    ? 'Tu ciclo empieza el lunes: así cada semana tiene su propósito y sus descansos bien repartidos. Hasta entonces, días de técnica para que conozcas la app y los ejercicios. La primera semana del ciclo la arma la IA.'
     : PURPOSE[cycle.week];
 
   // Anclas: el ejercicio de potencia y el principal de piernas de cada día. Se mantienen todo el ciclo
@@ -164,7 +164,7 @@ export function explainWeek(input: {
     const freshSupport = support.filter((s) => !recent.has(s.exerciseId)).length;
     if (support.length) {
       why.push(
-        `${freshSupport} de ${support.length} ejercicios de calentamiento, cuidado y elongación son distintos a los de la semana pasada. Cambian los ejercicios, no el objetivo: siempre preparan y estiran lo que trabajas ese día.`,
+        `${freshSupport} de ${support.length} ejercicios de calentamiento, cuidado y estiramiento son distintos a los de la semana pasada. Cambian los ejercicios, no el objetivo: siempre preparan y estiran lo que trabajas ese día.`,
       );
     }
   }
@@ -294,7 +294,7 @@ export function explainDay(input: {
         ? `Calentamiento · ${warm.length}: ${
             ready.length
               ? `cada movimiento de la Fuerza de hoy tiene su preparación: ${join(ready.map((m) => MOVEMENT_LABEL[m]))}`
-              : 'entrada en calor general'
+              : 'calentamiento general'
           }${missing.length ? `; ${join(missing.map((m) => MOVEMENT_LABEL[m]))} no tiene uno específico hoy` : ''}. Cada ejercicio dice qué prepara.`
         : mobility
           ? `Calentamiento · ${warm.length}: corto, para entrar en calor y soltar las articulaciones que vas a mover.`
@@ -307,7 +307,7 @@ export function explainDay(input: {
     const stretches = prehab.filter((s) => ex(s)?.movementPattern === 'stretch').length;
     const moving = prehab.length - stretches;
     lines.push(
-      `Movilidad · ${prehab.length}: primero ${moving} de movilidad activa y después ${stretches} de elongación, recorriendo el cuerpo. Por eso no lleva elongación aparte.`,
+      `Movilidad · ${prehab.length}: primero ${moving} de movilidad activa y después ${stretches} de estiramiento, recorriendo el cuerpo. Por eso no lleva estiramiento aparte.`,
     );
   } else if (prehab.length) {
     const own = new Set(
@@ -353,15 +353,15 @@ export function explainDay(input: {
     const label = (m: MuscleId) => MUSCLES[m].label.toLowerCase();
     lines.push(
       key.length
-        ? `Elongación · ${cool.length}: estira el músculo que más trabajó cada ejercicio: ${join(stretched.map(label))}${
+        ? `Estiramiento · ${cool.length}: estira el músculo que más trabajó cada ejercicio: ${join(stretched.map(label))}${
             missing.length ? `; ${join(missing.map(label))} queda sin estiramiento propio hoy` : ''
           }.`
-        : `Elongación · ${cool.length}: estiramientos generales, lentos y sin forzar.`,
+        : `Estiramiento · ${cool.length}: estiramientos generales, lentos y sin forzar.`,
     );
   }
   if ((warm.length || cool.length) && (main.length || prehab.length)) {
     lines.push(
-      'Calentamiento y elongación cambian de una semana a otra para variar, pero siempre preparan y estiran lo que trabajas ese día.',
+      'Calentamiento y estiramiento cambian de una semana a otra para variar, pero siempre preparan y estiran lo que trabajas ese día.',
     );
   }
 

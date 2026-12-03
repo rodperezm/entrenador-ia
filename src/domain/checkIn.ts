@@ -146,7 +146,7 @@ function forFatigue(plan: DayPlan, level: 'tired' | 'very_tired', ctx: Context):
             ...s,
             sets: Math.min(s.sets, 2),
             weightKg: lighter ?? s.weightKg,
-            rationale: 'Hoy técnica y movimiento: peso cómodo y sin apurarte. Cuenta igual.',
+            rationale: 'Hoy técnica y movimiento: peso cómodo y sin prisa. También cuenta.',
           },
         ];
       });

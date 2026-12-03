@@ -108,7 +108,7 @@ export function WeekCard({
       {onReadjust && remainingDays(week.days, sessions).length > 0 && (
         <>
           <Text style={styles.detail}>
-            ¿Te salió un partido u otro cambio? Anótalo en el día (pestaña Semana): la app acomoda los días al tiro.
+            ¿Surgió un partido u otro cambio? Anótalo en el día (pestaña Semana): la app reacomoda los días al instante.
             Si quieres, la IA puede reajustar los días que te quedan; usa una de las semanas con IA de tu plan.
           </Text>
           <Button

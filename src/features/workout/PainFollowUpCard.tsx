@@ -22,7 +22,7 @@ export function PainFollowUpCard() {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>¿Cómo amaneció la molestia?</Text>
+      <Text style={styles.title}>¿Cómo está hoy la molestia?</Text>
       <Text style={styles.body}>La última vez marcaste dolor en {where}.</Text>
       <View style={styles.row}>
         {OPTIONS.map((o) => (

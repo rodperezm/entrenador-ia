@@ -26,11 +26,11 @@ export const LADDER_CARDS: LadderCard[] = [
   },
   {
     purpose: 'Aprender el péndulo del swing sin la parte explosiva.',
-    cue: 'Lanza la pesa alto entre las piernas, cerca de la ingle, sin pararte del todo.',
+    cue: 'Lanza la pesa alto entre las piernas, cerca de la ingle, sin ponerte de pie del todo.',
   },
   {
-    purpose: 'El primer golpe de cadera, de a uno y con control.',
-    cue: 'La fuerza sale de la cadera, no de los brazos; cada repetición parte desde el suelo.',
+    purpose: 'El primer golpe de cadera, de uno en uno y con control.',
+    cue: 'La fuerza sale de la cadera, no de los brazos; cada repetición empieza desde el suelo.',
   },
   {
     purpose: 'El movimiento madre de la kettlebell: potencia, glúteos y corazón.',
@@ -91,5 +91,5 @@ export function ladderEarnText(step: number) {
 
 export const LADDER_RULES = [
   'Si sientes dolor, bajas un paso. Lo ganado no se pierde: vuelves a subir.',
-  'Todo entrenamiento con trabajo de cadera parte con la bisagra en el calentamiento.',
+  'Todo entrenamiento con trabajo de cadera empieza con la bisagra en el calentamiento.',
 ];

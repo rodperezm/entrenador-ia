@@ -127,7 +127,7 @@ export function WelcomeStep({ draft, update }: StepProps) {
         <Text style={styles.disclaimerTitle}>Antes de empezar</Text>
         <Text style={styles.body}>
           Esta app propone ejercicios según la información que tú indicas. No reemplaza la evaluación ni la indicación
-          de un médico, kinesiólogo o profesional de la salud. Si sientes dolor durante un ejercicio, detente.
+          de un médico, fisioterapeuta o profesional de la salud. Si sientes dolor durante un ejercicio, detente.
         </Text>
       </View>
       <View style={styles.legalLinks}>
@@ -170,10 +170,10 @@ export function WelcomeStep({ draft, update }: StepProps) {
           <Text style={styles.disclaimerTitle}>Consulta a tu médico antes de empezar</Text>
           <Text style={styles.body}>
             Con lo que marcaste, lo responsable es que un médico te diga si puedes entrenar fuerza y con qué cuidados.
-            Si ya lo conversaste, puedes continuar: la app no te ofrecerá circuitos de alta intensidad (HIIT ni AMRAP).
+            Si ya lo hablaste con tu médico, puedes continuar: la app no te ofrecerá circuitos de alta intensidad (HIIT ni AMRAP).
           </Text>
           <CheckRow
-            label="Ya lo conversé con mi médico, o entiendo el riesgo y quiero continuar."
+            label="Ya lo hablé con mi médico, o entiendo el riesgo y quiero continuar."
             checked={draft.healthAck}
             onPress={() => update({ healthAck: !draft.healthAck })}
           />
@@ -276,7 +276,7 @@ export const LEVELS: { id: Level; title: string; description: string }[] = [
 
 // Aparte de la condición: un atleta que nunca usó kettlebell aprende la pesa desde el principio.
 export const KB_EXPERIENCE: { id: KettlebellExperience; title: string; description: string }[] = [
-  { id: 'none', title: 'Nunca la he usado', description: 'O muy poco. Partimos por la técnica básica.' },
+  { id: 'none', title: 'Nunca la he usado', description: 'O muy poco. Empezamos por la técnica básica.' },
   {
     id: 'basic',
     title: 'Conozco lo básico',
@@ -301,7 +301,7 @@ export function LevelStep({ draft, update }: StepProps) {
       ))}
       <Text style={[styles.label, { marginTop: spacing.md }]}>Tu experiencia con kettlebell</Text>
       <Text style={styles.hint}>
-        Define dónde partes con la pesa. Puedes estar en muy buena forma y aun así ser nuevo con la kettlebell.
+        Define desde dónde empiezas con la pesa. Puedes estar en muy buena forma y aun así ser nuevo con la kettlebell.
       </Text>
       {KB_EXPERIENCE.map((k) => (
         <OptionCard
@@ -355,7 +355,7 @@ export function EquipmentStep({ draft, update }: StepProps) {
               {id === 'bench' && (
                 <Text style={styles.hint}>
                   La silla sirve para sentarte o apoyar las manos. Para subirte, saltar o apoyar la espalda con peso
-                  hace falta algo que no se mueva: una banca firme o un escalón.
+                  hace falta algo que no se mueva: un banco firme o un escalón.
                 </Text>
               )}
               {id === 'dumbbells' && draft.equipment.includes('dumbbells') && (
@@ -376,7 +376,7 @@ export function EquipmentStep({ draft, update }: StepProps) {
 
           <Text style={[styles.label, { marginTop: spacing.md }]}>Si entrenas en un parque, ¿qué hay ahí?</Text>
           <Text style={styles.hint}>
-            Al parque llevas tu colchoneta, kettlebell, mancuernas, banda y barra de activación. La silla, la banca y la
+            Al parque llevas tu colchoneta, kettlebell, mancuernas, banda y barra de activación. La silla, el banco y la
             barra de dominadas de tu casa no: marca si tu parque tiene algo parecido.
           </Text>
           {PARK_EQUIPMENT_IDS.map((id) => (
@@ -470,7 +470,7 @@ export function ConditionsStep({ draft, update }: StepProps) {
       {protectsKnees && (
         <>
           <Text style={styles.hint}>
-            Como evitamos sentadillas profundas, una silla firme nos permite incluir sentadilla a la silla, y una banca
+            Como evitamos sentadillas profundas, una silla firme nos permite incluir sentadilla a la silla, y un banco
             o escalón, la subida al cajón, para mantener fuertes tus piernas.
           </Text>
           <OptionCard
@@ -479,7 +479,7 @@ export function ConditionsStep({ draft, update }: StepProps) {
             onPress={() => update({ equipment: toggle(draft.equipment, 'chair') })}
           />
           <OptionCard
-            title="Tengo una banca firme o un escalón"
+            title="Tengo un banco firme o un escalón"
             selected={draft.equipment.includes('bench')}
             onPress={() => update({ equipment: toggle(draft.equipment, 'bench') })}
           />
@@ -571,7 +571,7 @@ export function WeekStep({ draft, update }: StepProps) {
     ['rest', 'Descanso'],
     ...(hasConditions ? ([['care', 'Cuidado']] as [DayKind, string][]) : []),
     ['mobility', 'Movilidad'],
-    ['stretch', 'Elongación'],
+    ['stretch', 'Estiramiento'],
   ];
   // `day`: botón de día de la semana; los 7 reparten el ancho para caber en una fila.
   const chip = (label: string, on: boolean, onPress: () => void, key?: string, day = false) => (
@@ -588,7 +588,7 @@ export function WeekStep({ draft, update }: StepProps) {
     <View style={styles.gap}>
       {draft.isNew && (
         <View style={styles.aiBox}>
-          <Text style={styles.aiTitle}>{mondayStart ? '✨ La IA creará tu semana' : 'Tu plan parte el lunes'}</Text>
+          <Text style={styles.aiTitle}>{mondayStart ? '✨ La IA creará tu semana' : 'Tu plan empieza el lunes'}</Text>
           <Text style={styles.body}>
             {mondayStart
               ? 'Con estos datos, la IA arma tus rutinas según tu perfil, las zonas que cuidas, tu equipamiento y tu tiempo.'
@@ -624,38 +624,38 @@ export function WeekStep({ draft, update }: StepProps) {
             onChange={(m) => save(draft.weekChoices, { ...currentMinutes, strength: m })}
           />
         </View>
-        <Text style={styles.hint}>Incluye calentar y elongar: siempre van con la Fuerza.</Text>
+        <Text style={styles.hint}>Incluye calentar y estirar: siempre van con la Fuerza.</Text>
       </View>
 
       <View style={styles.autoBox}>
-        <Text style={styles.label}>¿Qué día partes?</Text>
+        <Text style={styles.label}>¿Qué día empiezas?</Text>
         <View style={styles.dayChips}>
           {DAYS.map((d) =>
             chip(d.short, startDay === d.id, () => propose(Math.max(count, MIN_STRENGTH_DAYS), d.id), d.id, true),
           )}
         </View>
-        <Text style={styles.hint}>Desde ese día repartimos tu Fuerza, con los descansos entre medio.</Text>
+        <Text style={styles.hint}>Desde ese día repartimos tu Fuerza, con los descansos intermedios.</Text>
 
         <Text style={[styles.label, { marginTop: spacing.md }]}>Tus días de Fuerza</Text>
         <View style={styles.dayChips}>
           {DAYS.map((d) => chip(d.short, kindOf(d.id) === 'strength', () => toggleStrength(d.id), d.id, true))}
         </View>
-        <Text style={styles.hint}>¿Algún día no te acomoda? Tócalo para quitarlo y toca otro para ponerlo.</Text>
+        <Text style={styles.hint}>¿Algún día no te conviene? Tócalo para quitarlo y toca otro para ponerlo.</Text>
         {note && <Text style={styles.restNote}>{note}</Text>}
       </View>
 
       <View style={styles.autoBox}>
         <Text style={styles.label}>
           {hasConditions
-            ? '¿Quieres sumar días de cuidado, de movilidad o para elongar?'
-            : '¿Quieres sumar días de movilidad o elongación?'}
+            ? '¿Quieres sumar días de cuidado, de movilidad o para estirar?'
+            : '¿Quieres sumar días de movilidad o estiramiento?'}
         </Text>
         <Text style={styles.hint}>
           Es opcional y va en los días sin Fuerza.{' '}
           {hasConditions
-            ? 'Un día de Cuidado lleva calentamiento, tus ejercicios de cuidado y elongación. En los días de Fuerza, el calentamiento ya activa esa zona. '
+            ? 'Un día de Cuidado lleva calentamiento, tus ejercicios de cuidado y estiramiento. En los días de Fuerza, el calentamiento ya activa esa zona. '
             : ''}
-          Un día de Movilidad lleva un calentamiento corto y después movilidad, que ya incluye elongar.
+          Un día de Movilidad lleva un calentamiento corto y después movilidad, que ya incluye estirar.
         </Text>
         {freeDays.map((d) => (
           <View key={d.id} style={styles.dayRow}>

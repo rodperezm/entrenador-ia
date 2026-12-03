@@ -70,10 +70,10 @@ test('semáforo: muestra lo que mejora y lo que retrocede', () => {
   const ms = Object.fromEntries(meters(records, folds, profile).map((m) => [m.key, m]));
   assert.equal(ms.ice.light, 'warn');
   assert.equal(ms.ice.trend, 'better');
-  assert.equal(ms.ice.next, 'Verde con cintura bajo 88,5 cm');
+  assert.equal(ms.ice.next, 'Verde con cintura de menos de 88,5 cm');
   assert.equal(ms.fat.light, 'bad');
   assert.equal(ms.fat.next, 'Faltan 2,6 puntos para «promedio»');
-  assert.equal(ms.imc.next, 'Amarillo bajo 94,0 kg · faltan 6,6 kg');
+  assert.equal(ms.imc.next, 'Amarillo con menos de 94,0 kg · faltan 6,6 kg');
   assert.equal(ms.icc.trend, 'same'); // 0,947 → 0,950: dentro del margen
   assert.equal(ms.icc.light, 'bad');
 });
@@ -123,7 +123,7 @@ test('medallas: lo logrado y las próximas metas', () => {
   );
   assert.deepEqual(
     list.filter((m) => !m.earned).map((m) => m.title),
-    ['Cintura-estatura · verde con cintura bajo 88,5 cm', '% de grasa · faltan 2,6 puntos para «promedio»'],
+    ['Cintura-estatura · verde con cintura de menos de 88,5 cm', '% de grasa · faltan 2,6 puntos para «promedio»'],
   );
 });
 

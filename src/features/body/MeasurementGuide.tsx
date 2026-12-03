@@ -20,7 +20,7 @@ const num = (n: number, d = 2) => n.toLocaleString('es-CL', { minimumFractionDig
 // ---------- Contenido ----------
 
 const TAPE_TIPS: ReactNode[] = [
-  'Mide siempre a la misma hora, idealmente en la mañana, en ayunas y después de ir al baño.',
+  'Mide siempre a la misma hora, idealmente por la mañana, en ayunas y después de ir al baño.',
   'Usa una cinta métrica flexible, sin apretar la piel. Debe quedar paralela al suelo.',
   'Mantente de pie, sin tensión, y toma la medida al final de una exhalación normal, sin contraer el abdomen.',
   'Pésate en la misma balanza y con poca ropa. Basta con un registro por semana para ver la tendencia.',
@@ -200,7 +200,7 @@ export function MeasurementGuide({
               title="IMC · Índice de masa corporal"
               formula={<Fraction top="peso (kg)" bottom="altura (m)²" />}
               text="Relaciona tu peso con tu estatura. Es una referencia rápida, aunque no distingue músculo de grasa. Para eso está el % de grasa."
-              bands={[['Bajo 25', '25 a 30', 'Sobre 30']]}
+              bands={[['Menos de 25', '25 a 30', 'Más de 30']]}
             />
             <IndexCard
               title="ICC · Índice cintura-cadera"
@@ -208,21 +208,21 @@ export function MeasurementGuide({
               text="Indica dónde se acumula la grasa. Más grasa en la cintura que en la cadera se asocia a mayor riesgo cardiovascular."
               bands={sexOrder.map((s) =>
                 s === 'male'
-                  ? (['Bajo 0,90', '0,90 a 0,95', 'Desde 0,95', 'Hombres'] as const)
-                  : (['Bajo 0,80', '0,80 a 0,85', 'Desde 0,85', 'Mujeres'] as const),
+                  ? (['Menos de 0,90', '0,90 a 0,95', 'Desde 0,95', 'Hombres'] as const)
+                  : (['Menos de 0,80', '0,80 a 0,85', 'Desde 0,85', 'Mujeres'] as const),
               )}
             />
             <IndexCard
               title="ICE · Índice cintura-estatura"
               formula={<Fraction top="cintura (cm)" bottom="altura (cm)" />}
               text="La cintura debería medir menos de la mitad de tu altura. Funciona igual aunque tengas mucha masa muscular."
-              bands={[['Bajo 0,50', '0,50 a 0,60', 'Desde 0,60']]}
+              bands={[['Menos de 0,50', '0,50 a 0,60', 'Desde 0,60']]}
             />
             <IndexCard
               title="Abdomen − cintura"
               formula={<Text style={styles.formula}>abdomen (cm) − cintura (cm)</Text>}
               text="Con poca grasa corporal, ambas medidas difieren apenas 2 a 5 cm. Si la diferencia crece, suele indicar más grasa abdominal."
-              bands={[['Hasta 5 cm', '5 a 10 cm', 'Sobre 10 cm']]}
+              bands={[['Hasta 5 cm', '5 a 10 cm', 'Más de 10 cm']]}
             />
           </Section>
 

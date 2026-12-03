@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { appVersion, buildId, screenDiagnostics } from '@/lib/buildId';
 import { IS_TEST_ENV } from '@/lib/environment';
+import { useWebBack } from '@/lib/webBack';
 import { colors, radius, spacing } from '@/theme';
 
 type Item = { label: string; icon: keyof typeof Ionicons.glyphMap; href: Href };
@@ -19,7 +20,10 @@ const ITEMS: Item[] = [
 // para que «Cuenta y respaldo» quede a un toque desde cualquier pestaña.
 export function HeaderMenu() {
   const [open, setOpen] = useState(false);
-  const go = (href: Href) => {
+  // «Atrás» del teléfono (Android) cierra el menú, en vez de cambiar de pantalla con él abierto.
+  const { release } = useWebBack(open, () => setOpen(false));
+  const go = async (href: Href) => {
+    await release();
     setOpen(false);
     router.push(href);
   };

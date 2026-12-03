@@ -6,7 +6,7 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   warmup: 'Calentamiento',
   prehab: 'Cuidado y movilidad',
   main_strength: 'Fuerza',
-  cooldown: 'Elongación',
+  cooldown: 'Estiramiento',
 };
 
 export const GRIP_LABELS: Record<KettlebellGuide['grip'], string> = {

@@ -24,7 +24,7 @@ export const SPORTS: { id: string; name: string; loads: SportLoad[] }[] = [
   { id: 'padel', name: 'Pádel', loads: ['legs', 'shoulder', 'grip', 'rotation'] },
   { id: 'football', name: 'Fútbol', loads: ['legs', 'impact'] },
   { id: 'running', name: 'Correr', loads: ['legs', 'impact'] },
-  { id: 'hiking', name: 'Caminata o cerro', loads: ['legs'] },
+  { id: 'hiking', name: 'Caminata o senderismo', loads: ['legs'] },
   { id: 'cycling', name: 'Ciclismo', loads: ['legs'] },
   { id: 'tennis', name: 'Tenis', loads: ['legs', 'shoulder', 'grip', 'rotation'] },
   { id: 'basketball', name: 'Básquetbol', loads: ['legs', 'impact'] },

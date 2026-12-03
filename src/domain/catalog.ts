@@ -43,7 +43,7 @@ export const EQUIPMENT = {
   mat: 'Mat / colchoneta',
   kettlebell: 'Kettlebell',
   chair: 'Silla firme',
-  bench: 'Banca firme o escalón',
+  bench: 'Banco firme o escalón',
   dumbbells: 'Mancuernas',
   pullup_bar: 'Barra de dominadas',
   parallel_bars: 'Barras paralelas',
@@ -65,7 +65,7 @@ export const PORTABLE_EQUIPMENT: EquipmentId[] = [
 export const PARK_EQUIPMENT: Partial<Record<EquipmentId, string>> = {
   pullup_bar: 'Barra de dominadas',
   parallel_bars: 'Barras paralelas',
-  bench: 'Banca',
+  bench: 'Banco',
 };
 export const PARK_EQUIPMENT_IDS = Object.keys(PARK_EQUIPMENT) as EquipmentId[];
 

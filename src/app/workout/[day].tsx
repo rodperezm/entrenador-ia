@@ -50,6 +50,7 @@ import { type Choice, ChoiceTiles } from '@/features/workout/ChoiceTiles';
 import { WEAK_SIDE_LABEL, weakSideCue, weakSideOf } from '@/domain/balance';
 import { LADDER_IDS } from '@/domain/ladder';
 import { useCues } from '@/features/workout/useCues';
+import { useWebBack } from '@/lib/webBack';
 import { useBody } from '@/state/body';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
@@ -136,6 +137,7 @@ export default function WorkoutScreen() {
   const amrapResult = useRef<WorkoutSession['amrap']>(undefined);
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [endBySkip, setEndBySkip] = useState(false);
   const lastCount = useRef<number | null>(null);
   const [tickOn, setTickOn] = useState(true);
   const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
@@ -157,6 +159,17 @@ export default function WorkoutScreen() {
   const [draftChoice, setDraftChoice] = useState<'pending' | 'done'>('pending');
   // Terminar y guardar pasan una sola vez, aunque el botón reciba dos toques seguidos.
   const finishing = useRef(false);
+  // «Atrás» del teléfono (Android) con el entrenamiento en curso: cierra lo que esté abierto o pregunta
+  // antes de salir, igual que la X de arriba. Antes salía sin preguntar.
+  const { release: releaseBack } = useWebBack(!!dayPlan && !!checkIn && finishedAt == null, () => {
+    if (closing) setClosing(null);
+    else if (cantDoSheet != null) setCantDoSheet(null);
+    else if (painSheet != null) setPainSheet(null);
+    else if (confirmEnd) {
+      setConfirmEnd(false);
+      setEndBySkip(false);
+    } else setConfirmEnd(true);
+  });
   const savedOnce = useRef(false);
 
   useEffect(() => {
@@ -350,7 +363,7 @@ export default function WorkoutScreen() {
     markTimes.current = d.markTimes;
     setIdx(askEffort ? d.idx : open);
     setPhase(askEffort ? 'feedback' : 'work');
-    setNote('Seguimos donde quedaste.');
+    setNote('Seguimos donde lo dejaste.');
     setDraftChoice('done');
   };
 
@@ -461,7 +474,7 @@ export default function WorkoutScreen() {
       <View style={[styles.center, { paddingTop: insets.top }]}>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: true }} />
         <Text style={styles.text}>{note ?? 'Hoy no hay ejercicios que hacer con esa molestia.'}</Text>
-        <Button label="Volver" onPress={() => router.back()} />
+        <Button label="Volver" onPress={() => releaseBack().then(() => router.back())} />
       </View>
     );
   }
@@ -663,10 +676,17 @@ export default function WorkoutScreen() {
     goTo(idx + 1);
   };
 
-  const skip = () => {
+  const doSkip = () => {
     const nextSkipped = [...skipped, item.key];
     setSkipped(nextSkipped);
     advance(logs, nextSkipped);
+  };
+  // Saltar el último ejercicio pendiente termina el entrenamiento: se pregunta antes.
+  const skip = () => {
+    const isLast = items.every((it, j) => j === idx || isClosed(it));
+    if (!isLast) return doSkip();
+    setEndBySkip(true);
+    setConfirmEnd(true);
   };
 
   // «No puedo hacerlo»: uno parecido y más simple, que se pueda hacer aquí y que no esté ya en el día.
@@ -1289,12 +1309,20 @@ export default function WorkoutScreen() {
             <>
               <Text style={styles.barTitle}>¿Terminar el entrenamiento?</Text>
               <Text style={styles.hint}>
+                {endBySkip ? 'Este es el último ejercicio que te queda: si lo saltas, el entrenamiento termina. ' : ''}
                 {logs.length
                   ? `Se guardan las ${logs.length} series registradas.`
                   : 'No has registrado series; no se guardará nada.'}
               </Text>
-              <Button label="Sí, terminar" onPress={() => finish()} />
-              <Button label="Seguir entrenando" variant="ghost" onPress={() => setConfirmEnd(false)} />
+              <Button label="Sí, terminar" onPress={() => (endBySkip ? doSkip() : finish())} />
+              <Button
+                label="Seguir entrenando"
+                variant="ghost"
+                onPress={() => {
+                  setConfirmEnd(false);
+                  setEndBySkip(false);
+                }}
+              />
             </>
           )}
         </View>
@@ -1573,7 +1601,7 @@ function Summary({
       <Stack.Screen options={{ headerShown: false, gestureEnabled: true }} />
       <Text style={styles.summaryTitle}>{logs.length ? '¡Lo lograste! 💪' : 'Entrenamiento terminado'}</Text>
       {logs.length > 0 && <Text style={styles.summaryHero}>{hero}</Text>}
-      {cameTired && <Text style={styles.text}>Llegaste cansado y lo hiciste igual. Bien hecho.</Text>}
+      {cameTired && <Text style={styles.text}>Llegaste cansado y lo hiciste de todos modos. Bien hecho.</Text>}
       {logs.length > 0 && (
         <ChoiceTiles
           title="¿Cómo estuvo hoy?"

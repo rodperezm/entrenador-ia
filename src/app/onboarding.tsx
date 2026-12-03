@@ -36,6 +36,7 @@ import {
   weekWithStrength,
 } from '@/domain/week';
 import { type OnboardingStep, trackOnboarding } from '@/lib/onboardingTrack';
+import { useWebBack } from '@/lib/webBack';
 import { TERMS_VERSION } from '@/content/terms';
 import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
@@ -50,6 +51,8 @@ const STEPS: {
   newSubtitle?: string;
   Component: (props: { draft: Draft; update: (patch: Partial<Draft>) => void }) => React.JSX.Element;
   valid: (d: Draft) => boolean;
+  /** Qué falta para continuar, dicho en simple; se muestra junto al botón cuando está apagado. */
+  missing?: (d: Draft) => string | null;
   profileOnly?: boolean;
 }[] = [
   {
@@ -60,6 +63,14 @@ const STEPS: {
     // Primera vez: responde las preguntas de alerta; con alguna marcada, confirma que consultó o entiende el riesgo.
     valid: (d: Draft) =>
       d.disclaimerAccepted && (!d.isNew || d.healthAlerts !== null) && (!d.healthAlerts?.length || d.healthAck),
+    missing: (d: Draft) =>
+      !d.disclaimerAccepted
+        ? 'Para continuar, marca que leíste y aceptas los Términos.'
+        : d.isNew && d.healthAlerts === null
+          ? 'Para continuar, responde «¿Te pasa algo de esto?». Si nada aplica, marca «Ninguna de las anteriores».'
+          : d.healthAlerts?.length && !d.healthAck
+            ? 'Para continuar, marca la casilla sobre la consulta a tu médico.'
+            : null,
   },
   {
     key: 'about',
@@ -72,6 +83,18 @@ const STEPS: {
       (!d.isNew || (d.level !== null && d.kbExperience !== null)) &&
       (!d.birthText || parseBirth(d.birthText) !== null) &&
       (!d.heightText || parseHeight(d.heightText) !== null),
+    missing: (d: Draft) =>
+      d.sex === null
+        ? 'Para continuar, elige tu sexo.'
+        : d.isNew && d.level === null
+          ? 'Para continuar, elige tu condición física.'
+          : d.isNew && d.kbExperience === null
+            ? 'Para continuar, elige tu experiencia con la kettlebell.'
+            : d.birthText && parseBirth(d.birthText) === null
+              ? 'Revisa tu fecha de nacimiento, o déjala vacía.'
+              : d.heightText && parseHeight(d.heightText) === null
+                ? 'Revisa tu estatura, o déjala vacía.'
+                : null,
   },
   {
     key: 'level',
@@ -79,6 +102,7 @@ const STEPS: {
     subtitle: 'Tu condición física y tu manejo de la kettlebell, por separado.',
     Component: LevelStep,
     valid: (d: Draft) => d.level !== null,
+    missing: (d: Draft) => (d.level === null ? 'Para continuar, elige tu condición física.' : null),
     profileOnly: true, // la primera vez va junto a «Sobre ti»
   },
   {
@@ -87,6 +111,7 @@ const STEPS: {
     subtitle: 'Solo te propondremos ejercicios que puedas hacer.',
     Component: EquipmentStep,
     valid: (d: Draft) => d.kettlebellWeightsKg.length > 0,
+    missing: (d: Draft) => (d.kettlebellWeightsKg.length ? null : 'Para continuar, marca el peso de tu kettlebell.'),
   },
   {
     key: 'conditions',
@@ -107,6 +132,14 @@ const STEPS: {
       return d.isNew
         ? strength >= MIN_STRENGTH_DAYS && strength <= maxStrengthDays(d.level)
         : DAYS.some((day) => d.weekChoices[day.id].length > 0);
+    },
+    missing: (d: Draft) => {
+      const strength = DAYS.filter((day) => d.weekChoices[day.id].includes('main')).length;
+      if (!d.isNew) return DAYS.some((day) => d.weekChoices[day.id].length > 0) ? null : 'Elige al menos un día.';
+      if (strength < MIN_STRENGTH_DAYS) return `Para continuar, elige al menos ${MIN_STRENGTH_DAYS} días de Fuerza.`;
+      if (strength > maxStrengthDays(d.level))
+        return `Para continuar, deja como máximo ${maxStrengthDays(d.level)} días de Fuerza.`;
+      return null;
     },
   },
   {
@@ -186,7 +219,7 @@ function OnboardingForm() {
   const update = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   // Perfil nuevo: menos pasos; del último se pasa directo a crear la semana.
   const steps = single ? [single] : profile ? STEPS : STEPS.filter((s) => !s.profileOnly);
-  const { title, subtitle, newSubtitle, Component, valid } = steps[step];
+  const { title, subtitle, newSubtitle, Component, valid, missing } = steps[step];
   const isLast = step === steps.length - 1;
   // Solo en el registro de una persona nueva: se anota, de forma anónima, hasta dónde llega.
   const isNew = !profile;
@@ -198,6 +231,14 @@ function OnboardingForm() {
     else if (!onAccountScreen && stepKey) trackOnboarding(`step_${stepKey}` as OnboardingStep);
   }, [isNew, showIntro, onAccountScreen, stepKey]);
   const conditionsStep = steps.findIndex((s) => s.Component === ConditionsStep);
+
+  // «Atrás» del teléfono (Android): retrocede un paso en vez de sacar de la app y perder lo llenado.
+  // En la portada, y en el primer paso al editar el perfil, «atrás» sale como siempre.
+  const { release } = useWebBack(!single && !showIntro && (isNew || step > 0), () => {
+    if (saving) return;
+    if (!onAccountScreen && step > 0) setStep(step - 1);
+    else setShowIntro(true);
+  });
 
   const next = () => {
     // Al llegar a «Tu semana» por primera vez, ya viene propuesta según lesiones.
@@ -292,6 +333,7 @@ function OnboardingForm() {
         return;
       }
       if (!profile) trackOnboarding('done');
+      await release();
       router.replace(profile ? '/' : { pathname: '/', params: { generate: '1' } });
     } finally {
       setSaving(false);
@@ -369,6 +411,8 @@ function OnboardingForm() {
         </ScrollView>
 
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
+          {/* Con el botón apagado se dice qué falta: nadie adivina por qué no avanza. */}
+          {!valid(draft) && !!missing?.(draft) && <Text style={styles.missing}>{missing(draft)}</Text>}
           <Button
             label={
               isLast
@@ -401,6 +445,7 @@ const styles = StyleSheet.create({
   stepCount: { color: colors.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
   title: { color: colors.text, ...display(34) },
   subtitle: { color: colors.textMuted, fontSize: 15, marginBottom: spacing.md },
+  missing: { color: colors.warning, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   footer: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
