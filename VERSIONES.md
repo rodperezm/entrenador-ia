@@ -54,7 +54,7 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ### 1.32.0 · 3 de diciembre de 2026
 
-Segunda pasada de la revisión de uso (navegación, textos de botones y Android): menos pantallas sin salida, botones más fáciles de tocar, nombres iguales en toda la app y avisos antes de perder cambios. **Publicada solo en pruebas (GitHub) el 3 de diciembre; falta producción.**
+Segunda pasada de la revisión de uso (navegación, textos de botones y Android): menos pantallas sin salida, botones más fáciles de tocar, nombres iguales en toda la app y avisos antes de perder cambios. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 3 de diciembre.** Llegó a producción junto con la 1.30.0 y la 1.31.0; la función `generate-plan` quedó en su versión 35 en producción, publicada antes que la app.
 
 **Qué cambia para la persona**
 
@@ -94,7 +94,7 @@ Segunda pasada de la revisión de uso (navegación, textos de botones y Android)
 
 ### 1.31.0 · 2 de diciembre de 2026
 
-Revisión de uso en Android y español neutro: el botón «atrás» del teléfono ya no saca de la app a medio camino, la rutina del día se arma con un toque y los textos dejan los giros chilenos. **Publicada solo en pruebas (GitHub y Supabase `kettai-pruebas`) el 2 de diciembre; falta producción.**
+Revisión de uso en Android y español neutro: el botón «atrás» del teléfono ya no saca de la app a medio camino, la rutina del día se arma con un toque y los textos dejan los giros chilenos. **En pruebas desde el 2 de diciembre; en producción desde el 3 de diciembre, junto con la 1.32.0.**
 
 **Qué cambia para la persona**
 
@@ -132,7 +132,7 @@ Revisión de uso en Android y español neutro: el botón «atrás» del teléfon
 
 ### 1.30.0 · 2 de diciembre de 2026
 
-Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y la app habla de molestias, no de lesiones. **Publicada solo en pruebas (GitHub y Supabase `kettai-pruebas`) el 2 de diciembre; falta producción.**
+Zonas que cuidas: la persona marca en una figura del cuerpo dónde le molesta, y la app habla de molestias, no de lesiones. **En pruebas desde el 2 de diciembre; en producción desde el 3 de diciembre, junto con la 1.32.0.**
 
 **Qué cambia para la persona**
 
