@@ -6,6 +6,8 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { confirmAction } from '@/components/ConfirmDialog';
+import { useWebBack } from '@/lib/webBack';
 import {
   buildTabata,
   DEFAULT_TABATA,
@@ -115,20 +117,27 @@ export default function TimerScreen() {
     if (!phase) return;
     if (phase.kind === 'work') {
       if (live) cues.play('work');
+      else cues.buzz('work');
       if (phase.round === 1 && phase.exercise === 1) cues.say('¡Vamos!');
-    } else if (phase.kind !== 'prep' && live) {
-      cues.play('rest');
+    } else if (phase.kind !== 'prep') {
+      if (live) cues.play('rest');
+      else cues.buzz('rest');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, active]);
 
-  // Solo modo en vivo: tic-tac alternado (1500/950 Hz) y 700 Hz en los últimos 3.
+  // Modo en vivo: tic-tac alternado (1500/950 Hz) y 700 Hz en los últimos 3. Con la pista: solo vibra.
   const sec = Math.ceil(remainingSec);
   useEffect(() => {
-    if (!live || status !== 'running' || sec === lastSec.current) return;
+    if (status !== 'running' || sec === lastSec.current) return;
     const first = lastSec.current == null;
     lastSec.current = sec;
     if (first || sec <= 0) return;
+    // Con la pista, el sonido ya viene en ella: solo se suma la vibración del 3-2-1.
+    if (!live) {
+      if (sec <= 3) cues.buzz('count');
+      return;
+    }
     if (sec <= 3) cues.play('count');
     else cues.play(tickCount.current++ % 2 ? 'tock' : 'tick');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,6 +146,7 @@ export default function TimerScreen() {
   useEffect(() => {
     if (status === 'done') {
       if (live) cues.play('done');
+      else cues.buzz('done');
       cues.say('¡Lo lograste!');
     }
     if (!active) lastSec.current = null;
@@ -153,6 +163,35 @@ export default function TimerScreen() {
     if (which === 'cfg' && status === 'running') runner.pause();
     setTab(which);
   };
+
+  // «Atrás» del teléfono (Android): en «Configurar» vuelve al reloj; con la cuenta en curso, pregunta.
+  const { release } = useWebBack(active || tab === 'cfg', () => (tab === 'cfg' ? setTab('home') : askLeave()));
+  // Con el reloj andando (o en pausa a medio camino), salir o reiniciar pierde la cuenta: se pregunta antes.
+  function askLeave() {
+    if (status === 'running') runner.pause();
+    confirmAction({
+      title: '¿Salir del HIIT?',
+      message: 'Se pierde la cuenta de este HIIT.',
+      label: 'Sí, salir',
+      danger: true,
+      onConfirm: async () => {
+        await release();
+        router.back();
+      },
+    });
+  }
+  const askReset = () => {
+    if (!active) return runner.reset();
+    if (status === 'running') runner.pause();
+    confirmAction({
+      title: '¿Reiniciar el HIIT?',
+      message: 'El reloj vuelve a cero y se pierde la cuenta de este HIIT.',
+      label: 'Sí, reiniciar',
+      danger: true,
+      onConfirm: runner.reset,
+    });
+  };
+  const close = () => (active ? askLeave() : release().then(() => router.back()));
 
   // ---------- Lo que se muestra (misma lógica que render() del original) ----------
   const total = totalSeconds(phases);
@@ -210,14 +249,15 @@ export default function TimerScreen() {
   // Que la fase y el número quepan en el recuadro de color: el tamaño depende
   // del ancho (como el original) pero también del alto real del recuadro, y los
   // textos largos ("Descanso de ronda") se achican para ir en una sola línea.
-  // Bebas Neue mide ~0,43 em por letra; los dígitos ~0,42 em.
+  // Bebas Neue mide ~0,43 em por letra; los dígitos ~0,42 em. Si la letra no alcanzó a cargar (mala
+  // conexión) se usa la del teléfono, que es más ancha (~0,66 em): se achica para que no corte los
+  // números, en vez de dejar la pantalla vacía y sin botón de cerrar.
+  const letterEm = font ? 0.43 : 0.66;
+  const digitEm = font ? 0.42 : 0.66;
   const phaseLabel = status === 'paused' ? 'En pausa' : NAME[look];
   const usableW = width - 32;
-  const phaseFit = Math.min(phaseSize, usableW / (phaseLabel.length * 0.43), stageH ? stageH * 0.2 : phaseSize);
-  const timeFit = Math.min(timeSize, usableW / (5 * 0.42), stageH ? stageH * 0.62 : timeSize);
-
-  // Sin la tipografía, la letra de respaldo es más ancha y corta los números.
-  if (!fontsLoaded) return <View style={styles.app} />;
+  const phaseFit = Math.min(phaseSize, usableW / (phaseLabel.length * letterEm), stageH ? stageH * 0.2 : phaseSize);
+  const timeFit = Math.min(timeSize, usableW / (5 * digitEm), stageH ? stageH * 0.62 : timeSize);
 
   return (
     <View style={[styles.app, { paddingTop: insets.top }]}>
@@ -225,12 +265,12 @@ export default function TimerScreen() {
 
       {/* Encabezado */}
       <View style={styles.head}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.close} hitSlop={10} accessibilityLabel="Cerrar">
+        <Pressable accessibilityRole="button" onPress={close} style={styles.close} hitSlop={10} accessibilityLabel="Cerrar">
           <Ionicons name="chevron-down" size={26} color={T.mut} />
         </Pressable>
         <Text style={f(styles.headTitle)}>HIIT</Text>
         <Text style={f(styles.headTotal)}>{fmtClock(totalLeft)}</Text>
-        <Pressable accessibilityRole="button" onPress={runner.reset} style={styles.reset} accessibilityLabel="Reiniciar">
+        <Pressable accessibilityRole="button" onPress={askReset} style={styles.reset} accessibilityLabel="Reiniciar">
           <Ionicons name="refresh" size={24} color={T.n2} />
         </Pressable>
       </View>
@@ -333,7 +373,7 @@ export default function TimerScreen() {
       <View style={[styles.tabs, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         {(
           [
-            ['home', 'Inicio', 'timer-outline'],
+            ['home', 'Reloj', 'timer-outline'],
             ['cfg', 'Configurar', 'options-outline'],
           ] as const
         ).map(([id, label, icon]) => {
@@ -424,9 +464,9 @@ const styles = StyleSheet.create({
   rowLabel: { color: T.fg, fontSize: 15, lineHeight: 18, flex: 1 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: T.bd,
     backgroundColor: T.bar,

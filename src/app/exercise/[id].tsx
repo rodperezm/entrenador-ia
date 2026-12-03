@@ -1,5 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BodyMap } from '@/components/BodyMap';
@@ -16,13 +15,8 @@ export default function ExerciseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const e = EXERCISES_BY_ID.get(id);
 
-  if (!e) {
-    return (
-      <View style={styles.screen}>
-        <Text style={styles.body}>Ejercicio no encontrado.</Text>
-      </View>
-    );
-  }
+  // Un enlace a un ejercicio que ya no existe abre la lista de Ejercicios, sin pantalla de error.
+  if (!e) return <Redirect href="/exercises" />;
 
   const kb = e.kettlebellGuide;
   // Ejercicios de la fila técnica: dicen en qué paso del camino están.
@@ -36,7 +30,7 @@ export default function ExerciseDetail() {
         <YouTubeVideo videoId={e.media.youtubeId} title={e.name.es} />
       ) : (
         <View style={styles.hero}>
-          <Ionicons name="play-circle-outline" size={36} color={colors.textMuted} />
+          {/* Sin ícono de reproducir: parecía un video que se podía tocar. */}
           <Text style={styles.heroText}>Video próximamente</Text>
         </View>
       )}
@@ -56,6 +50,8 @@ export default function ExerciseDetail() {
         </Link>
       )}
 
+      {/* Son los valores generales del catálogo: la rutina de la persona puede pedir otros. */}
+      <Text style={styles.reference}>Referencia general</Text>
       <View style={styles.statsRow}>
         <Stat label="Series" value={String(e.prescription.sets)} />
         <Stat
@@ -70,6 +66,7 @@ export default function ExerciseDetail() {
         />
         <Stat label="Descanso" value={`${e.prescription.restSec}s`} />
       </View>
+      <Text style={styles.referenceNote}>Tu rutina puede pedir otra cosa: manda tu rutina.</Text>
 
       <Section title="Músculos trabajados">
         <View style={styles.mapBox}>
@@ -127,7 +124,7 @@ export default function ExerciseDetail() {
             {kb.lumbarSafety.map((c, i) => (
               <Bullet key={i} text={c.es} color={colors.accent} />
             ))}
-            <Text style={styles.kbLabel}>Peso sugerido para empezar</Text>
+            <Text style={styles.kbLabel}>Peso sugerido para empezar (referencia general)</Text>
             <Text style={styles.body}>
               Principiante {kb.suggestedWeightKg.beginner} kg · Intermedio {kb.suggestedWeightKg.intermediate} kg ·
               Avanzado {kb.suggestedWeightKg.advanced} kg
@@ -232,6 +229,15 @@ function MuscleList({
 }
 
 const styles = StyleSheet.create({
+  reference: {
+    color: colors.textMuted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginBottom: -spacing.sm,
+  },
+  referenceNote: { color: colors.textMuted, fontSize: 13, lineHeight: 18, marginTop: -spacing.sm },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg, paddingBottom: 48, gap: spacing.md },
   hero: {

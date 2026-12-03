@@ -13,6 +13,7 @@ export type AmrapResult = FinisherFeedbackResult & AmrapMark;
 
 const PREP_SEC = 10;
 const MAX_EXTRA_REPS = 40;
+const MAX_ROUNDS = 60;
 
 // Desafío AMRAP: tantas rondas como se pueda en el tiempo, descansando cuando haga falta.
 export function AmrapBlock({
@@ -85,6 +86,11 @@ export function AmrapBlock({
         <Text style={styles.title}>{beat ? '¡Nueva marca! 🏆' : 'Desafío terminado 💪'}</Text>
         <Text style={styles.score}>{markLabel(mark)}</Text>
         {previous && <Text style={styles.hint}>Tu marca anterior: {markLabel(previous)}</Text>}
+        {/* Entrenando fuerte es fácil olvidar el «+1 ronda»: aquí se corrige. */}
+        <View style={styles.extra}>
+          <Text style={styles.label}>Rondas completas</Text>
+          <Stepper value={rounds} min={0} max={MAX_ROUNDS} onChange={setRounds} />
+        </View>
         <View style={styles.extra}>
           <Text style={styles.label}>Repeticiones de la ronda incompleta</Text>
           <Stepper value={extraReps} min={0} max={MAX_EXTRA_REPS} onChange={setExtraReps} />

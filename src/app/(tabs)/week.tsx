@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui';
 import { EXERCISES } from '@/data/exercises.seed';
+import { quotaLeft, quotaNote } from '@/domain/aiQuota';
 import { cycleInfo } from '@/domain/cycle';
 import { explainWeek } from '@/domain/explain';
 import { AiProgress } from '@/features/planner/AiProgress';
@@ -14,6 +15,7 @@ import { weekFocus } from '@/domain/strength';
 import { DAY_LONG, dayDate, DAYS, isFromPastWeek, isToday, staleDays } from '@/domain/week';
 import { activeSport, sportLabel } from '@/domain/sports';
 import { countExercises, dayTypeLabel } from '@/features/planner/describe';
+import { useAiQuota } from '@/features/planner/useAiQuota';
 import { useGenerateWeek } from '@/features/planner/useGenerateWeek';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
@@ -28,6 +30,8 @@ export default function WeekScreen() {
   const { sessions } = useHistory();
   const { generate, generating, notice } = useGenerateWeek();
   const [confirming, setConfirming] = useState(false);
+  // Cuántas semanas con IA quedan: se dice antes de tocar, no después de confirmar y esperar.
+  const quota = useAiQuota(generating);
   if (!profile) return null;
 
   const staleSet = plan ? staleDays(plan, week, trainingStamp(profile)) : new Set<string>();
@@ -37,6 +41,10 @@ export default function WeekScreen() {
   const preparing = cycle.preparation;
   const hasCurrentPlan = !!plan?.days.length && !(activeDays > 0 && isFromPastWeek(plan));
   const hasConditions = profile.conditions.length > 0;
+  // Sin cupo y con la semana ya armada, pedirla de nuevo no cambia nada: el botón se apaga y dice por qué.
+  // Sin semana armada sigue activo, porque ahí la app la arma con sus reglas.
+  const aiNote = preparing ? null : quotaNote(quota);
+  const aiSpent = !preparing && !!quota && quotaLeft(quota) === 0 && hasCurrentPlan;
   const zones = weekFocus(week.days);
   const trainedOn = new Set(sessions.map((s) => new Date(s.finishedAt).toDateString()));
 
@@ -148,19 +156,20 @@ export default function WeekScreen() {
                     ? 'Armando tu semana…'
                     : preparing
                       ? 'Volver a armar mi preparación'
-                      : 'Volver a generar mi semana con IA'
+                      : 'Volver a armar mi semana con IA'
                 }
                 variant="secondary"
                 onPress={() => setConfirming(true)}
-                disabled={generating || activeDays === 0}
+                disabled={generating || activeDays === 0 || aiSpent}
               />
+              {aiNote && !generating && <Text style={styles.quota}>{aiNote}</Text>}
               <AiProgress active={generating && !preparing} />
             </>
           )}
           {!confirming && (
             <Text style={styles.note}>
               {preparing
-                ? 'Hasta el domingo, tus días los arma la app. El lunes te avisaremos en Hoy para crear tu semana con IA.'
+                ? 'Hasta el domingo, tus días los arma la app. El lunes te avisaremos en Hoy para armar tu semana con IA.'
                 : 'Usa tu perfil, tus restricciones y tu historial. Puede tardar hasta un minuto y medio.'}
             </Text>
           )}
@@ -203,4 +212,5 @@ const styles = StyleSheet.create({
   confirmTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   confirmText: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   note: { color: colors.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  quota: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700', textAlign: 'center' },
 });

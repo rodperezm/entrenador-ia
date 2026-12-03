@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button, CheckRow } from '@/components/ui';
 import { requestBackupCode, requestLoginCode, verifyBackupCode, verifyLoginCode } from '@/lib/cloudSync';
@@ -7,6 +8,8 @@ import { trackOnboarding } from '@/lib/onboardingTrack';
 import { ensureSession } from '@/lib/supabase';
 import { useSync } from '@/state/sync';
 import { colors, display, radius, spacing } from '@/theme';
+import { ACCOUNT_STATUS_KEY } from './AccessGate';
+import type { AccountStatus } from './accessRules';
 import { cleanEmail as cleanEmailInput, isEmail } from './email';
 
 // Correo con código, sin contraseña. Sirve para crear la cuenta (convierte la sesión
@@ -20,11 +23,15 @@ const errorCode = (e: unknown) => (e as { code?: string })?.code;
 
 const friendlyError = (e: unknown, signup: boolean) => {
   const code = errorCode(e);
-  if (code === 'email_exists') return 'Ese correo ya tiene una cuenta. Pedimos el código desde aquí para recuperarla.';
+  if (code === 'email_exists') {
+    // Al pasar a «Ya tengo cuenta» la casilla cambia de texto (los datos del teléfono se reemplazan) y
+    // hay que aceptarla de nuevo: por eso el código no se pide solo.
+    return 'Ese correo ya tiene una cuenta. Para recuperarla, marca la casilla y toca «Enviarme un código».';
+  }
   if (code === 'otp_expired') return 'El código no es válido o ya venció. Pide uno nuevo.';
   if (code === 'over_email_send_rate_limit') return 'Se enviaron muchos correos. Espera un rato e inténtalo de nuevo.';
   if (code === 'otp_disabled' || code === 'user_not_found') {
-    return `No encontramos una cuenta con ese correo. Si es tu primera vez, elige «${signup ? 'Soy nuevo' : 'Crear respaldo'}».`;
+    return `No encontramos una cuenta con ese correo. Si es tu primera vez, elige «${signup ? 'Es mi primera vez' : 'Crear respaldo'}».`;
   }
   return 'No se pudo completar. Revisa tu conexión e inténtalo de nuevo.';
 };
@@ -69,7 +76,7 @@ const COPY: Record<'backup' | 'signup', Record<Mode, Copy>> = {
 
 function ModeSwitch({ mode, signup, onChange }: { mode: Mode; signup: boolean; onChange: (mode: Mode) => void }) {
   const options: { value: Mode; label: string }[] = [
-    { value: 'new', label: signup ? 'Soy nuevo' : 'Crear respaldo' },
+    { value: 'new', label: signup ? 'Es mi primera vez' : 'Crear respaldo' },
     { value: 'existing', label: 'Ya tengo cuenta' },
   ];
   return (
@@ -112,6 +119,18 @@ export function BackupSetup({ initialMode = 'new', signup = false, onCreated }: 
   const [error, setError] = useState<string | null>(null);
   // Un código sirve una sola vez: si falla lo que sigue, reintentar no debe volver a validarlo.
   const verified = useRef(false);
+
+  // Mientras las cuentas se aprueban una a una (lo decide el servidor), se avisa antes de crearla:
+  // así «Tu cuenta espera aprobación» no es una sorpresa al terminar el registro.
+  const [needsApproval, setNeedsApproval] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(ACCOUNT_STATUS_KEY)
+      .then((raw) => {
+        const status = raw ? (JSON.parse(raw) as AccountStatus) : null;
+        setNeedsApproval(!!status?.required && !status.approved);
+      })
+      .catch(() => {});
+  }, []);
 
   const cleanEmail = cleanEmailInput(email);
   const emailOk = isEmail(cleanEmail);
@@ -215,6 +234,17 @@ export function BackupSetup({ initialMode = 'new', signup = false, onCreated }: 
             onPress={sendCode}
             disabled={!consent || !emailOk || working}
           />
+          {needsApproval && mode === 'new' && (
+            <Text style={styles.hint}>
+              KETTAI está en etapa de prueba: aprobamos las cuentas una a una, así que puede pasar un tiempo antes de que puedas entrar.
+            </Text>
+          )}
+          {/* Un botón apagado sin motivo confunde: se dice qué falta. */}
+          {!working && (!consent || !emailOk) && (
+            <Text style={styles.hint}>
+              {!emailOk ? 'Escribe tu correo para continuar.' : 'Marca la casilla para continuar.'}
+            </Text>
+          )}
         </>
       ) : (
         <>
@@ -285,5 +315,6 @@ const styles = StyleSheet.create({
   noticeTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   link: { color: colors.link, fontSize: 14, fontWeight: '700' },
   error: { color: colors.warning, fontSize: 14, lineHeight: 20 },
+  hint: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   inputWrong: { borderColor: colors.warning },
 });

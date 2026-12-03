@@ -115,7 +115,9 @@ export function CalendarReminder() {
       <Button label="Agregar mis días al calendario" variant="secondary" onPress={add} />
       <Text style={styles.note}>
         {done
-          ? 'Listo. Si se descargó un archivo, ábrelo y elige «Añadir» para que queden en tu calendario.'
+          ? isApple()
+            ? 'Listo. Elige «Añadir» para que queden en tu calendario.'
+            : 'Listo. Se descargó un archivo: ábrelo desde el aviso de descargas y elige tu calendario.'
           : 'Si después cambias tus días o la hora, vuelve a agregarlos: se actualizan los mismos eventos.'}
       </Text>
     </View>

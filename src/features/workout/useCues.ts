@@ -7,6 +7,12 @@ export type Cue = 'work' | 'rest' | 'count' | 'tick' | 'tock' | 'done';
 
 // Avisos del entrenamiento: pitidos (mismas frecuencias que el Tabata),
 // voz en español y vibración.
+function vibrate(cue: Cue) {
+  if (cue === 'work' || cue === 'rest') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+  if (cue === 'count') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+  if (cue === 'done') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+}
+
 export function useCues(enabled: boolean) {
   const work = useAudioPlayer(require('../../../assets/sounds/work.wav'));
   const rest = useAudioPlayer(require('../../../assets/sounds/rest.wav'));
@@ -32,10 +38,17 @@ export function useCues(enabled: boolean) {
         p.seekTo(0);
         p.play();
       } catch {}
-      if (cue === 'work' || cue === 'rest') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-      if (cue === 'done') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      vibrate(cue);
     },
     [enabled, players],
+  );
+
+  // Solo la vibración, para cuando el sonido ya viene por otro lado (la pista del temporizador).
+  const buzz = useCallback(
+    (cue: Cue) => {
+      if (enabled) vibrate(cue);
+    },
+    [enabled],
   );
 
   const say = useCallback(
@@ -48,5 +61,5 @@ export function useCues(enabled: boolean) {
     [enabled],
   );
 
-  return { play, say };
+  return { play, say, buzz };
 }

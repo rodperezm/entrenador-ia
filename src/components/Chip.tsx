@@ -13,6 +13,9 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
+    // 44 es el mínimo cómodo para el dedo.
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
     borderWidth: 1,

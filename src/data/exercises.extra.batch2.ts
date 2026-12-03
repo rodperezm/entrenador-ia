@@ -52,7 +52,7 @@ export const EXTRA_BATCH2: ExerciseInput[] = [
   },
   {
     id: 'band_lat_pulldown',
-    name: 'Jalón con banda',
+    name: 'Tirón con banda',
     description: 'Tirón vertical con banda elástica: la entrada más simple para fortalecer los dorsales.',
     blocks: ['main_strength'],
     groups: ['back', 'arms'],

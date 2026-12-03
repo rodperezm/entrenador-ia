@@ -74,7 +74,7 @@ const BY_ID: Record<string, string> = {
   pull_up: 'Haz solo la bajada lenta, o usa una banda bajo los pies.',
   chin_up: 'Haz solo la bajada lenta, o usa una banda bajo los pies.',
   negative_pull_up: 'Baja más rápido (2 o 3 segundos) o quédate colgado con los brazos doblados unos segundos.',
-  band_assisted_pull_up: 'Usa una banda más gruesa o haz jalón con banda.',
+  band_assisted_pull_up: 'Usa una banda más gruesa o haz tirón con banda.',
   kb_pullover: 'Usa menos peso y lleva los brazos solo hasta la altura de la cabeza.',
   band_lat_pulldown: 'Toma la banda más larga para que tire menos.',
   band_row: 'Toma la banda más larga o da un paso hacia el anclaje.',

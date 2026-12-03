@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { type RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui';
 import { DAY_LONG } from '@/domain/week';
 import { canResume, parseDraft, sessionFromDraft, type WorkoutDraft } from '@/domain/workoutDraft';
@@ -90,6 +91,19 @@ export function DraftSaver({
 
 const setsLabel = (n: number) => `${n} ${n === 1 ? 'serie registrada' : 'series registradas'}`;
 
+// Descartar borra las series registradas y no se puede deshacer: se pregunta antes, salvo que no haya ninguna.
+const confirmDiscard = (draft: WorkoutDraft, discard: () => void) => {
+  const n = draft.logs.length;
+  if (n === 0) return discard();
+  confirmAction({
+    title: '¿Descartar este entrenamiento?',
+    message: `${n === 1 ? 'Se borra la serie registrada' : `Se borran las ${n} series registradas`}. No se puede deshacer.`,
+    label: 'Sí, descartar',
+    danger: true,
+    onConfirm: discard,
+  });
+};
+
 // En Hoy: aviso de que quedó un entrenamiento sin terminar.
 export function UnfinishedWorkoutCard() {
   const draft = useWorkoutDraft();
@@ -123,7 +137,7 @@ export function UnfinishedWorkoutCard() {
       ) : (
         <Button label="Guardar lo que hice" onPress={keep} />
       )}
-      <Button label="Descartarlo" variant="ghost" onPress={clearDraft} />
+      <Button label="Descartarlo" variant="ghost" onPress={() => confirmDiscard(draft, clearDraft)} />
     </View>
   );
 }
@@ -155,7 +169,11 @@ export function ResumePrompt({
       </Text>
       {resumable && <Button label="Retomar donde lo dejé" onPress={onResume} />}
       <Button label="Guardar lo que hice" variant={resumable ? 'secondary' : 'primary'} onPress={onKeep} />
-      <Button label="Descartarlo y empezar de nuevo" variant="ghost" onPress={onDiscard} />
+      <Button
+        label="Descartarlo y empezar de nuevo"
+        variant="ghost"
+        onPress={() => confirmDiscard(draft, onDiscard)}
+      />
     </View>
   );
 }

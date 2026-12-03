@@ -28,9 +28,19 @@ export function MovedNotice() {
             En iPhone, entra desde el ícono nuevo y no desde Safari: cada uno guarda su sesión por separado. Cuando veas tus
             datos, borra este ícono.
           </Text>
+          <Text style={styles.body}>
+            En Android, abre la dirección nueva en Chrome y toca «Instalar app» en el menú de los tres puntos. Cuando veas
+            tus datos, desinstala esta.
+          </Text>
           <View style={styles.actions}>
             {!synced ? <Button label="Ver mi respaldo" variant="secondary" onPress={() => router.push('/account')} /> : null}
             <Button label="Abrir la dirección nueva" onPress={() => Linking.openURL(MOVED_TO!)} />
+            {/* La guía paso a paso (iPhone y Android) vive junto a la app, en la dirección nueva. */}
+            <Button
+              label="Ver cómo instalarla"
+              variant="ghost"
+              onPress={() => Linking.openURL(new URL('instalar.html', MOVED_TO!.endsWith('/') ? MOVED_TO! : `${MOVED_TO}/`).toString())}
+            />
           </View>
         </>
       ) : (

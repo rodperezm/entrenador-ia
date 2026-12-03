@@ -153,7 +153,7 @@ export function sportGuide(days: DayConfig[], day: DayOfWeek, now = clockDate())
       const avoid = `${flags.length ? ` Se evita: ${flags.map((f) => RESTRICTION_FLAGS[f].toLowerCase()).join(', ')}.` : ''}${grip}`;
       parts.push(
         s.timing === 'before'
-          ? `Llegas cansado: Fuerza más liviana, nada técnico ni balístico.${avoid}`
+          ? `Llegas con cansancio: Fuerza más liviana, nada técnico ni balístico.${avoid}`
           : s.timing === 'after'
             ? `Después juegas: Fuerza más corta, sin cansar lo que vas a necesitar.${avoid}`
             : 'Van separados por varias horas: basta con no cargar fuerte la misma zona.',

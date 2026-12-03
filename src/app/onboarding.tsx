@@ -36,6 +36,7 @@ import {
   weekWithStrength,
 } from '@/domain/week';
 import { type OnboardingStep, trackOnboarding } from '@/lib/onboardingTrack';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useWebBack } from '@/lib/webBack';
 import { TERMS_VERSION } from '@/content/terms';
 import { usePlan } from '@/state/plan';
@@ -93,7 +94,7 @@ const STEPS: {
             : d.birthText && parseBirth(d.birthText) === null
               ? 'Revisa tu fecha de nacimiento, o déjala vacía.'
               : d.heightText && parseHeight(d.heightText) === null
-                ? 'Revisa tu estatura, o déjala vacía.'
+                ? 'Revisa tu altura, o déjala vacía.'
                 : null,
   },
   {
@@ -240,6 +241,13 @@ function OnboardingForm() {
     else setShowIntro(true);
   });
 
+  // Un paso suelto de «Mi perfil»: salir con cambios sin guardar pregunta antes.
+  // No se apaga al guardar: quien quita la entrada de «atrás» es release(), que espera a que termine.
+  const guard = useUnsavedGuard(
+    !!single && JSON.stringify(draft) !== JSON.stringify(initialDraft),
+    '/profile',
+  );
+
   const next = () => {
     // Al llegar a «Tu semana» por primera vez, ya viene propuesta según lesiones.
     if (!profile && step === conditionsStep) {
@@ -328,6 +336,7 @@ function OnboardingForm() {
         };
       });
       if (single) {
+        await guard.release();
         if (router.canGoBack()) router.back();
         else router.replace('/profile');
         return;
@@ -345,6 +354,7 @@ function OnboardingForm() {
       <>
         <Stack.Screen options={{ headerShown: false }} />
         <IntroScreen
+          signedIn={hasAccount}
           onStart={() => {
             if (accountMode) {
               setAccountMode('new');
@@ -388,7 +398,12 @@ function OnboardingForm() {
     <>
       <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Stack.Screen
-          options={{ headerShown: true, title: profile ? 'Mi perfil' : '', headerBackVisible: !!profile }}
+          options={{
+            headerShown: true,
+            title: profile ? 'Mi perfil' : '',
+            headerBackVisible: !!profile,
+            headerLeft: guard.headerLeft,
+          }}
         />
 
         {!single && (
@@ -419,9 +434,9 @@ function OnboardingForm() {
                 ? saving
                   ? 'Guardando…'
                   : profile
-                    ? 'Guardar cambios'
+                    ? 'Guardar'
                     : new Date().getDay() === 1
-                      ? 'Crear mi semana con IA'
+                      ? 'Armar mi semana con IA'
                       : 'Armar mi preparación'
                 : 'Continuar'
             }

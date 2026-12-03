@@ -22,14 +22,14 @@ import { loadsZone, zoneLabel } from './zones';
 export const ARRIVAL_OPTIONS: { id: CheckIn['arrival']; label: string }[] = [
   { id: 'energized', label: 'Con energía' },
   { id: 'normal', label: 'Normal' },
-  { id: 'tired', label: 'Cansado' },
+  { id: 'tired', label: 'Con cansancio' },
   { id: 'pain', label: 'Con dolor o molestia' },
 ];
 
 export const AFTER_WARMUP_OPTIONS: { id: NonNullable<CheckIn['afterWarmup']>; label: string }[] = [
   { id: 'activated', label: 'Me activé' },
-  { id: 'tired', label: 'Sigo cansado' },
-  { id: 'very_tired', label: 'Muy cansado' },
+  { id: 'tired', label: 'Sigo con cansancio' },
+  { id: 'very_tired', label: 'Con mucho cansancio' },
 ];
 
 export { loadsZone, ZONES, zoneLabel } from './zones';
@@ -130,7 +130,7 @@ function forFatigue(plan: DayPlan, level: 'tired' | 'very_tired', ctx: Context):
             {
               ...s,
               sets: Math.max(1, s.sets - 1),
-              rationale: 'Hoy llegaste cansado: una serie menos y deja 2 o 3 repeticiones en reserva.',
+              rationale: 'Hoy llegaste con cansancio: una serie menos y deja 2 o 3 repeticiones en reserva.',
             },
           ];
         }

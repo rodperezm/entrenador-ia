@@ -161,7 +161,7 @@ export function meters(records: TapeRecord[], folds: FoldRecord[], profile: Body
           : ice.now >= 0.5
             ? `Verde con cintura de menos de ${fmtNum(0.5 * h)} cm`
             : 'En verde';
-      out.push(meter({ key: 'ice', title: 'Cintura-estatura', ...ice, cuts, digits: 3, unit: '', next, step: 0.005 }));
+      out.push(meter({ key: 'ice', title: 'Cintura-altura', ...ice, cuts, digits: 3, unit: '', next, step: 0.005 }));
     }
   }
 

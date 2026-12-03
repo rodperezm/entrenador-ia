@@ -52,6 +52,46 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.32.0 · 3 de diciembre de 2026
+
+Segunda pasada de la revisión de uso (navegación, textos de botones y Android): menos pantallas sin salida, botones más fáciles de tocar, nombres iguales en toda la app y avisos antes de perder cambios. **Publicada solo en pruebas (GitHub) el 3 de diciembre; falta producción.**
+
+**Qué cambia para la persona**
+
+- La pregunta «¿Cómo llegas hoy?» tiene una X para salir sin empezar.
+- Un enlace a un día, ejercicio o entrenamiento que no existe lleva a Hoy o a Ejercicios, en vez de mostrar una pantalla vacía.
+- Al editar un dato del perfil o ajustar un día, salir con cambios sin guardar pregunta antes («¿Salir sin guardar?»).
+- Al crear la cuenta, si el botón está apagado la app dice qué falta, y avisa que en la etapa de prueba las cuentas se aprueban una a una.
+- En el AMRAP se pueden corregir las rondas completas al terminar.
+- El temporizador abre de inmediato, sin esperar a que cargue la letra, y vibra en los cambios de fase en Android.
+- Los botones chicos (opciones, pasos de «más/menos», casillas) crecieron a un tamaño cómodo para el dedo.
+- Dentro del entrenamiento, los íconos de arriba llevan nombre («Lista», «HIIT»).
+- En la ficha de un ejercicio, las series y el peso se presentan como «Referencia general»: manda tu rutina.
+- En «Semana» se ve cuántas semanas con IA te quedan antes de tocar el botón.
+- Un solo nombre para cada cosa: «Armar» (ya no «Generar» ni «Crear») la semana, «HIIT» para el temporizador, «Guardar», «Continuar» y «Volver a Hoy». «Ancla del ciclo» pasa a «Se repite para medir tu avance».
+- «Estatura» pasa a «altura», «gemelos» a «pantorrillas» y «jalón con banda» a «tirón con banda».
+- Los textos ya no asumen que eres hombre: «Con cansancio», «Es mi primera vez», «Ya puedes pasar a una kettlebell de…».
+- En Android: pista para elegir el año de nacimiento en el calendario, y la mudanza de dirección explica cómo instalar la app.
+- Avisos cortos al pie («Listo: el archivo quedó en tu carpeta Descargas») en vez de quedar sin respuesta.
+
+**Qué cambia por dentro**
+
+- App, nuevos: `src/components/Toast.tsx` (`showToast` y `ToastHost`, montado en `src/app/_layout.tsx`), `src/lib/unsavedGuard.tsx` (`useUnsavedGuard`, sobre `useWebBack`), `src/domain/aiQuota.ts` y `src/features/planner/useAiQuota.ts` (consulta la función `ai_quota` de la base, que ya existía; solo si hay sesión).
+- App: `src/app/workout/[day].tsx` (X en la llegada, redirección si el día no existe, etiquetas de íconos, `goHome` para «Volver a Hoy»), `src/app/day/[day].tsx`, `src/app/exercise/[id].tsx`, `src/app/onboarding.tsx`, `src/app/timer.tsx`, `src/features/account/BackupSetup.tsx`, `src/features/workout/AmrapBlock.tsx`, `src/features/workout/useCues.ts` y `useCues.web.ts` (`buzz`), `src/features/account/MovedNotice.tsx`, y los componentes con tamaños mínimos de 44 (`src/components/ui.tsx`, `Chip.tsx`, entre otros).
+- Página: `public/index.html`, `public/manifest.json` y `public/instalar.html` (ajustes para Android).
+- Pruebas: `tests/aiQuota.test.ts` (4 nuevas; 233 en total).
+- La base de datos y la función de la IA no cambian. `prompt.ts` no se tocó.
+
+**Notas para quien siga el trabajo**
+
+- Cada decisión está en `docs/Revision-espanol-neutro.xlsx`, hojas «Navegación», «UX-UI» y «Android», columna de decisión. Rodrigo decidió: enlaces rotos se redirigen sin mensaje (N-08); de la jerga solo se cambia «ancla del ciclo» (U-04); el temporizador se llama «HIIT» (U-10); A-14 se deja.
+- «Volver a Hoy» en la web: `router.dismissTo('/')` no saca el entrenamiento del historial (el «atrás» volvía a entrar). `goHome` retrocede, espera al navegador y solo navega a Hoy si no quedó ahí. Entrando desde la pantalla del día, «atrás» desde Hoy muestra ese día.
+- `useUnsavedGuard`: `dirty` debe seguir en true hasta llamar `release()`; si baja antes, el retroceso propio del gancho se cruza con `router.back()`.
+- Al crear cuenta con un correo que ya existe no se envía el código solo: pasar por «Ya tengo cuenta» pide un consentimiento distinto.
+- Falta probar en un Android real: A-08 (pantalla encendida en ahorro de batería), A-09 («atrás» entre pestañas), A-10 («atrás» después de crear cuenta), A-16 (volumen multimedia), A-18 (navegación por gestos) y A-21 (letra grande en el temporizador). Varios cambios de esta versión solo se revisaron con pruebas automáticas, no en pantalla.
+- A-06 (que la app abra sin señal) quedó para una versión aparte: ver `docs/pendientes.md`.
+- Los nombres de las opciones de cansancio cambiaron solo en la pantalla; lo guardado (`tired`, `very_tired`) es igual. Volver atrás no pide cuidado especial.
+
 ### 1.31.0 · 2 de diciembre de 2026
 
 Revisión de uso en Android y español neutro: el botón «atrás» del teléfono ya no saca de la app a medio camino, la rutina del día se arma con un toque y los textos dejan los giros chilenos. **Publicada solo en pruebas (GitHub y Supabase `kettai-pruebas`) el 2 de diciembre; falta producción.**

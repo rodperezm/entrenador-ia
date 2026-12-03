@@ -89,7 +89,7 @@ function Day({
   );
   const indices = [
     ['IMC', idx.imc, 1],
-    ['Cintura-estatura', idx.ice, 3],
+    ['Cintura-altura', idx.ice, 3],
     ['Cintura-cadera', idx.icc, 3],
   ] as const;
 

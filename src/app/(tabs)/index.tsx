@@ -57,7 +57,7 @@ export default function TodayScreen() {
     return () => sub.remove();
   }, []);
 
-  // Al terminar el perfil, «Crear mi semana» llega aquí y arma la primera rutina.
+  // Al terminar el perfil, «Armar mi semana» llega aquí y arma la primera rutina.
   useEffect(() => {
     if (generateOnOpen !== '1' || generatedOnOpen.current || !profile) return;
     generatedOnOpen.current = true;

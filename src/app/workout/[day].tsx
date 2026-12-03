@@ -2,9 +2,9 @@ import { BebasNeue_400Regular, useFonts } from '@expo-google-fonts/bebas-neue';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useStayAwake } from '@/lib/useStayAwake';
-import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BodyMap } from '@/components/BodyMap';
 import { Button, CheckRow, Stepper } from '@/components/ui';
@@ -87,6 +87,7 @@ type Override = { reps?: number; seconds?: number; weight?: number | null };
 const BOTTOM_BAR_SPACE = 140; // alto que tapa la hoja de confirmación, dolor o «No puedo hacerlo»
 const ACTION_BAR_SPACE = 150; // alto de la barra fija con «Hecha» y las acciones
 // Reloj de la sesión: grande con espacio libre; chico en el descanso y en las preguntas.
+const DONE_LOCK_MS = 3000; // «Hecha» no responde al empezar el descanso
 const CLOCK_LARGE = 88;
 const CLOCK_MEDIUM = 56;
 const CLOCK_SMALL = 32;
@@ -97,13 +98,32 @@ const SHORT_SESSION_MS = 5 * 60 * 1000;
 const FAST_TAP_MS = 5000;
 type SaveState = 'saved' | 'discarded' | { ask: 'short' | 'fast' };
 
+// «Volver a Hoy» al terminar: primero se sale del entrenamiento (así «atrás» no vuelve a entrar en él) y,
+// si se había llegado desde otra pantalla (la del día), de ahí se pasa a Hoy.
+function goHome() {
+  if (Platform.OS !== 'web') return router.dismissTo('/');
+  // En la web hay que esperar a que el navegador termine de retroceder antes de mirar dónde quedó.
+  const trim = (path: string) => (path.endsWith('/') ? path.slice(0, -1) : path);
+  const base = trim(process.env.EXPO_BASE_URL ?? '');
+  const after = () => {
+    window.removeEventListener('popstate', after);
+    clearTimeout(timer);
+    setTimeout(() => {
+      if (trim(window.location.pathname) !== base) router.navigate('/');
+    }, 0);
+  };
+  const timer = setTimeout(after, 600);
+  window.addEventListener('popstate', after);
+  router.back();
+}
+
 export default function WorkoutScreen() {
   useStayAwake('workout');
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const [fontsLoaded] = useFonts({ BebasNeue_400Regular });
   const day = DayOfWeek.safeParse(useLocalSearchParams<{ day: string }>().day).data;
-  const { week, plan } = usePlan();
+  const { week, plan, loading: planLoading } = usePlan();
   const { sessions, addSession, updateSession, removeSession } = useHistory();
   const { profile } = useProfile();
   const { records } = useBody();
@@ -116,6 +136,8 @@ export default function WorkoutScreen() {
   const [idx, setIdx] = useState(0);
   const [phase, setPhase] = useState<Phase>('work');
   const [restEndsAt, setRestEndsAt] = useState<number | null>(null);
+  // Cuándo empezó el descanso: «Hecha» no responde en sus primeros segundos (doble toque sin querer).
+  const [restStartedAt, setRestStartedAt] = useState<number | null>(null);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [adjusting, setAdjusting] = useState(false);
   const [painOpen, setPainOpen] = useState(false);
@@ -207,14 +229,9 @@ export default function WorkoutScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [restLeft]);
 
-  if (!dayPlan || !day) {
-    return (
-      <View style={[styles.center, { paddingTop: insets.top }]}>
-        <Text style={styles.text}>No hay rutina para este día.</Text>
-        <Button label="Volver" onPress={() => router.back()} />
-      </View>
-    );
-  }
+  // Un enlace viejo o mal escrito (día que no existe o sin rutina) abre Hoy, sin pantalla de error.
+  // Mientras la rutina guardada se está leyendo todavía no se sabe: se espera.
+  if (!dayPlan || !day) return planLoading ? null : <Redirect href="/" />;
 
   // La sesión de hoy según cómo llegó la persona; el plan guardado no cambia.
   const planFor = (c: CheckIn | null) =>
@@ -431,6 +448,7 @@ export default function WorkoutScreen() {
         <Stack.Screen options={{ headerShown: false, gestureEnabled: true }} />
         <ArrivalQuestion
           insetTop={insets.top}
+          onClose={() => router.back()}
           onAnswer={(c) => {
             setCheckIn(c);
             setNote(checkInMessage(c, dayParts));
@@ -558,7 +576,9 @@ export default function WorkoutScreen() {
     painLevel,
   });
 
+  const doneLocked = phase === 'rest' && restStartedAt != null && now - restStartedAt < DONE_LOCK_MS;
   const markDone = () => {
+    if (doneLocked) return;
     markTimes.current.push(now);
     // Tocar «Hecha» durante el descanso lo termina y registra la serie siguiente.
     setRestEndsAt(null);
@@ -573,6 +593,7 @@ export default function WorkoutScreen() {
         if (restSec > 0) {
           lastCount.current = null;
           setRestEndsAt(now + restSec * 1000);
+          setRestStartedAt(now);
           setPainAsked(true);
           setPhase('rest');
         }
@@ -586,6 +607,7 @@ export default function WorkoutScreen() {
       if (restSec > 0) {
         lastCount.current = null;
         setRestEndsAt(now + restSec * 1000);
+        setRestStartedAt(now);
         setPainAsked(false);
         setPhase('rest');
         cues.play('rest');
@@ -895,18 +917,22 @@ export default function WorkoutScreen() {
             accessibilityRole="button"
             onPress={() => setShowAll(!showAll)}
             hitSlop={10}
-            accessibilityLabel="Ver todos"
+            style={styles.topIcon}
+            accessibilityLabel={showAll ? 'Volver al ejercicio' : 'Ver todos los ejercicios'}
           >
             <Ionicons name={showAll ? 'barbell-outline' : 'list'} size={26} color={colors.text} />
+            {/* Sin rótulo, el ícono no se entiende hasta tocarlo. */}
+            <Text style={styles.topIconLabel}>{showAll ? 'Ejercicio' : 'Lista'}</Text>
           </Pressable>
           <Link href="/timer" asChild>
             <Pressable
               accessibilityRole="link"
               hitSlop={10}
-              style={{ alignItems: 'center' }}
-              accessibilityLabel="Tabata/HIIT"
+              style={styles.topIcon}
+              accessibilityLabel="HIIT"
             >
               <Ionicons name="timer-outline" size={26} color={colors.accent} />
+              <Text style={[styles.topIconLabel, { color: colors.accent }]}>HIIT</Text>
             </Pressable>
           </Link>
         </View>
@@ -1247,7 +1273,12 @@ export default function WorkoutScreen() {
       {/* Barra fija abajo, al alcance del pulgar: «Hecha» y las acciones del ejercicio. */}
       {actionsOpen && !showAll && (
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.md }]}>
-          <Pressable accessibilityRole="button" onPress={markDone} style={styles.doneBtn}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={markDone}
+            disabled={doneLocked}
+            style={[styles.doneBtn, doneLocked && styles.doneBtnLocked]}
+          >
             <Ionicons name="checkmark" size={28} color={colors.onAccent} />
             <Text style={styles.doneText}>{kind === 'none' ? 'Hecho' : 'Hecha'}</Text>
           </Pressable>
@@ -1257,7 +1288,8 @@ export default function WorkoutScreen() {
               label={adjusting ? 'Listo' : 'Ajustar'}
               onPress={() => setAdjusting(!adjusting)}
             />
-            {hasConditions && kind !== 'none' && (
+            {/* Para todas las personas: un dolor puede aparecer aunque no hayan marcado zonas que cuidar. */}
+            {kind !== 'none' && (
               <ActionButton icon="medkit-outline" label="¿Duele?" warn onPress={() => setPainSheet('levels')} />
             )}
             <ActionButton
@@ -1367,7 +1399,7 @@ function PainSheet({
         <Text style={styles.barTitle}>Molestia leve: anotada</Text>
         <Text style={styles.hint}>Puedes seguir con cuidado. Tu próxima semana mantendrá la carga, sin subirla.</Text>
         {sidePicker}
-        <Button label="Seguir" onPress={onClose} />
+        <Button label="Continuar" onPress={onClose} />
         <Button label="Hacerlo más liviano" variant="ghost" onPress={onLighten} />
       </>
     );
@@ -1562,7 +1594,7 @@ function Summary({
         </Text>
         {asking && <Button label="Sí, guardarla" onPress={onSave} />}
         {asking && <Button label="No guardar" variant="ghost" onPress={onDiscard} />}
-        {!asking && <Button label="Volver" onPress={() => router.back()} />}
+        {!asking && <Button label="Volver a Hoy" onPress={goHome} />}
       </ScrollView>
     );
   }
@@ -1601,7 +1633,7 @@ function Summary({
       <Stack.Screen options={{ headerShown: false, gestureEnabled: true }} />
       <Text style={styles.summaryTitle}>{logs.length ? '¡Lo lograste! 💪' : 'Entrenamiento terminado'}</Text>
       {logs.length > 0 && <Text style={styles.summaryHero}>{hero}</Text>}
-      {cameTired && <Text style={styles.text}>Llegaste cansado y lo hiciste de todos modos. Bien hecho.</Text>}
+      {cameTired && <Text style={styles.text}>Llegaste con cansancio y lo hiciste de todos modos. Bien hecho.</Text>}
       {logs.length > 0 && (
         <ChoiceTiles
           title="¿Cómo estuvo hoy?"
@@ -1649,7 +1681,7 @@ function Summary({
           ? 'Tus series quedaron guardadas y se usarán para ajustar tu próxima semana.'
           : 'No se registró ninguna serie, así que no se guardó esta sesión.'}
       </Text>
-      <Button label="Volver" onPress={() => router.back()} />
+      <Button label="Volver a Hoy" onPress={goHome} />
       {logs.length > 0 &&
         (confirmDiscard ? (
           <View style={styles.panel}>
@@ -1705,6 +1737,8 @@ function Stat({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  topIcon: { alignItems: 'center', minWidth: 44 },
+  topIconLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
   exName: { color: colors.text, ...display(30) },
   panel: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   focusPanel: { paddingVertical: spacing.md, gap: spacing.sm },
@@ -1730,6 +1764,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingHorizontal: 14,
     paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   weightChipText: { color: colors.text, fontSize: 18, fontWeight: '800' },
   doneBtn: {
@@ -1741,6 +1777,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  doneBtnLocked: { opacity: 0.4 },
   doneText: { color: colors.onAccent, fontSize: 20, fontWeight: '900' },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },
   action: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },
@@ -1827,7 +1864,9 @@ const styles = StyleSheet.create({
   label: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, flexShrink: 1, justifyContent: 'flex-end' },
   chip: {
-    minWidth: 40,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: radius.md,

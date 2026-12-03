@@ -55,7 +55,7 @@ const KB_CORE = new Set([
 
 const PURPOSE: Record<CycleInfo['week'], string> = {
   1: 'Empezamos con técnica y peso cómodo: el cuerpo aprende los movimientos antes de exigirle.',
-  2: 'Subimos el volumen poco a poco: más series o repeticiones en tus ejercicios ancla.',
+  2: 'Subimos el volumen poco a poco: más series o repeticiones en los ejercicios que repetimos para medir tu avance.',
   3: 'La semana más exigente del ciclo: más peso si tienes una kettlebell mayor; si no, más tensión.',
   4: 'Descarga: bajamos el volumen para que el cuerpo asimile lo trabajado y llegues fresco al próximo ciclo.',
 };
@@ -137,12 +137,12 @@ export function explainWeek(input: {
   if (strengthDays.length) {
     if (cycle.week === 1 && cycle.block > 1) {
       why.push(
-        'Ciclo nuevo: eliges nuevas anclas con los mismos patrones de movimiento; el ejercicio de potencia sigue su progresión.',
+        'Ciclo nuevo: cambian los ejercicios que repetimos para medir tu avance, con los mismos patrones de movimiento; el ejercicio de potencia sigue su progresión.',
       );
     }
     if (anchors.size) {
       why.push(
-        `Anclas del ciclo: ${join([...anchors].map(nameOf))}. Se mantienen las 4 semanas para medir tu avance: lo que cambia es la carga.`,
+        `Ejercicios que repetimos para medir tu avance: ${join([...anchors].map(nameOf))}. Se mantienen las 4 semanas: lo que cambia es la carga.`,
       );
       why.push(
         split

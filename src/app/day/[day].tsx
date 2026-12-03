@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ProtectionNotice } from '@/components/ProtectionNotice';
 import { trainingStamp } from '@/domain/profileStamp';
-import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
+import { Link, Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Chip } from '@/components/Chip';
@@ -54,6 +54,7 @@ import {
 } from '@/domain/week';
 import { slotLabel } from '@/features/planner/describe';
 import { useGenerateWeek } from '@/features/planner/useGenerateWeek';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useBody } from '@/state/body';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
@@ -74,7 +75,8 @@ const withGroups = (d: DayConfig, muscleGroups: MuscleGroupId[]): DayConfig => (
 export default function DayScreen() {
   const params = useLocalSearchParams<{ day: string; armar?: string }>();
   const parsed = DayOfWeek.safeParse(params.day);
-  if (!parsed.success) return null;
+  // Un enlace viejo o mal escrito no deja la pantalla en negro: abre Hoy.
+  if (!parsed.success) return <Redirect href="/" />;
   return <DayBody day={parsed.data} armar={params.armar === '1'} />;
 }
 
@@ -87,11 +89,16 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
   const { generate, generating, notice } = useGenerateWeek();
   // Ajustes en borrador: solo se guardan al confirmar «Rehacer con estos ajustes».
   const [draft, setDraft] = useState<DayConfig | null>(null);
+  // Cómo estaban los ajustes al abrirlos: salir con cambios sin guardar pregunta antes.
+  const [draftBase, setDraftBase] = useState<string | null>(null);
+  const guard = useUnsavedGuard(!!draft && draftBase != null && JSON.stringify(draft) !== draftBase, '/');
   const [justArmed, setJustArmed] = useState(false);
   const autoArmed = useRef(false);
   const cfg = week.days.find((d) => d.day === day)!;
 
   const hasConditions = (profile?.conditions.length ?? 0) > 0;
+  // En la semana de preparación la arma la app con sus reglas: el botón no promete IA.
+  const preparing = !!profile && cycleInfo(sessions, profile, week.days).preparation;
   // Lo que se trabaja en Fuerza (y Lesión) este día: base de lo que prepara y estira cada ejercicio de apoyo.
   const slotsOf = (type: string) =>
     (plan?.days.find((p) => p.day === day)?.blocks.find((x) => x.type === type)?.slots ?? []).flatMap(
@@ -116,6 +123,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
   // El día tal como está: con las zonas que eligió la persona o, si no, las de sus ejercicios.
   const current = proposed.length ? withGroups(cfg, dayPlan?.chosenGroups ?? proposed) : cfg;
   const stale = !!plan && !!profile && staleDays(plan, week, trainingStamp(profile)).has(day);
+  const pastWeek = !stale && !!plan && isFromPastWeek(plan);
   const painful = strongPainIds(sessions);
   const hasPainful = !!dayPlan?.blocks.some((b) => b.slots.some((s) => painful.includes(s.exerciseId)));
   // Semana vacía (perfil nuevo o recién borrado): conviene partir por la semana completa con IA.
@@ -126,9 +134,15 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
 
   // Los otros días ya tienen Fuerza 6 veces: este no puede llevarla (la semana necesita un día libre).
   const strengthFull = strengthDaysFull(weekChoicesOf(week), day, profile?.level);
-  const openAdjust = () =>
-    setDraft(cfg.active ? current : applyDayChoice(cfg, strengthFull ? ['cooldown'] : [...STRENGTH_DAY]));
-  const edit = (patch: (d: DayConfig) => DayConfig) => setDraft(patch(editing ?? cfg));
+  const openAdjust = () => {
+    const base = cfg.active ? current : applyDayChoice(cfg, strengthFull ? ['cooldown'] : [...STRENGTH_DAY]);
+    setDraftBase(JSON.stringify(base));
+    setDraft(base);
+  };
+  const edit = (patch: (d: DayConfig) => DayConfig) => {
+    if (!draft) setDraftBase(JSON.stringify(editing ?? cfg));
+    setDraft(patch(editing ?? cfg));
+  };
   const setBlock = <K extends keyof Blocks>(key: K, patch: Partial<Blocks[K]>) =>
     edit((d) => ({ ...d, blocks: { ...d.blocks, [key]: { ...d.blocks[key], ...patch } } }));
 
@@ -231,7 +245,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: DAY_LONG[day] }} />
+      <Stack.Screen options={{ title: DAY_LONG[day], headerLeft: guard.headerLeft }} />
       <Text style={[styles.date, today && { color: colors.accent }]}>
         {today ? 'Hoy · ' : ''}
         {DAY_LONG[day]} {fmtDayDate(dayDate(day))}
@@ -246,15 +260,16 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
         <>
           <Text style={[styles.section, { marginTop: 0 }]}>Rutina de este día</Text>
           <Text style={styles.muted}>
-            Tu semana aún no tiene rutina. Lo mejor es armarla completa con IA: equilibra tus sesiones de cuerpo
-            completo y varía los ejercicios entre días.
+            {preparing
+              ? 'Tu semana aún no tiene rutina. Hasta el domingo, tus días de preparación los arma la app.'
+              : 'Tu semana aún no tiene rutina. Lo mejor es armarla completa con IA: equilibra tus sesiones de cuerpo completo y varía los ejercicios entre días.'}
           </Text>
           <Button
-            label={generating ? 'Armando tu semana…' : 'Generar mi semana con IA'}
+            label={generating ? 'Armando tu semana…' : preparing ? 'Armar mi preparación' : 'Armar mi semana con IA'}
             onPress={generate}
             disabled={generating}
           />
-          <AiProgress active={generating} />
+          <AiProgress active={generating && !preparing} />
           {notice && <Text style={styles.stale}>{notice}</Text>}
           {!generating && <Button label="Armar solo este día" variant="ghost" onPress={() => setDraft(cfg)} />}
         </>
@@ -289,7 +304,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
               Marcaste dolor fuerte en un ejercicio de este día. Toca «Rehacer o ajustar este día» para cambiarlo.
             </Text>
           )}
-          {!stale && plan && isFromPastWeek(plan) && (
+          {pastWeek && (
             <Text style={styles.stale}>
               Esta rutina es de la semana pasada. Vuelve a Hoy para armar la nueva con lo que registraste.
             </Text>
@@ -305,9 +320,11 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
             canAddStrength={false}
             onDismiss={dismissTimeNotice}
           />
+          {/* Rutina de la semana pasada: lo que corresponde es armar la nueva, así que ese es el botón principal. */}
+          {pastWeek && <Button label="Ir a Hoy" onPress={() => router.navigate('/')} />}
           <Button
             label="Empezar entrenamiento"
-            variant={stale && !editing ? 'ghost' : 'primary'}
+            variant={(stale && !editing) || pastWeek ? 'ghost' : 'primary'}
             onPress={() => router.push({ pathname: '/workout/[day]', params: { day } })}
           />
           {profile && !editing && (
@@ -782,7 +799,14 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 48 },
   section: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: spacing.md },
   segment: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.pill, padding: 4 },
-  segBtn: { flex: 1, paddingVertical: 10, borderRadius: radius.pill, alignItems: 'center' },
+  segBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    alignItems: 'center',
+  },
   segOn: { backgroundColor: colors.accent },
   segText: { color: colors.textMuted, fontWeight: '700' },
   block: {

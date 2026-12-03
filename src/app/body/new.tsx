@@ -1,3 +1,4 @@
+import { showToast } from '@/components/Toast';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -117,6 +118,7 @@ export default function NewBodyRecord() {
       // Sobre lo que ya había ese día: el peso de hoy no borra las medidas de cinta de hoy, ni al revés.
       saveRecord(mergeIntoDay(records, recordDate, values));
     }
+    showToast('Medición guardada.');
     router.back();
   };
 
@@ -165,6 +167,7 @@ export default function NewBodyRecord() {
                   onChange={(v) => setTape((t) => ({ ...t, [f.key]: v }))}
                   placeholder={f.placeholder}
                   error={!inRange(values[f.key], f.min, f.max)}
+                  range={`Entre ${f.min} y ${f.max} ${f.unit}`}
                   decimal
                 />
               ))}
@@ -196,6 +199,7 @@ export default function NewBodyRecord() {
                 onChange={setFoldWeight}
                 placeholder={sameDayWeight != null ? fmtNum(sameDayWeight) : '78,4'}
                 error={!foldWeightValid}
+                range="Entre 20 y 400 kg"
                 decimal
               />
               <Text style={styles.hint}>
@@ -203,6 +207,7 @@ export default function NewBodyRecord() {
                   ? `Usaremos tu peso de ese día: ${fmtNum(sameDayWeight)} kg. Cámbialo si te pesaste de nuevo.`
                   : 'Obligatorio: con tu peso calculamos los kilos de grasa y de masa magra.'}
               </Text>
+              {!foldsValid && <Text style={styles.rangeText}>Cada toma va entre 1 y 80 mm.</Text>}
               {sites.map((s) => (
                 <View key={s.id} style={styles.site}>
                   <Text style={styles.siteTitle}>{s.label}</Text>
@@ -264,6 +269,7 @@ function Field({
   onChange,
   placeholder,
   error,
+  range,
   decimal,
 }: {
   label: string;
@@ -272,6 +278,8 @@ function Field({
   onChange: (v: string) => void;
   placeholder: string;
   error?: boolean;
+  /** Qué valores se aceptan («Entre 30 y 250 cm»): se muestra solo si el valor está fuera. */
+  range?: string;
   decimal?: boolean;
 }) {
   return (
@@ -290,6 +298,7 @@ function Field({
         />
         {unit && <Text style={styles.unit}>{unit}</Text>}
       </View>
+      {error && range && <Text style={styles.rangeText}>{range}</Text>}
     </View>
   );
 }
@@ -324,6 +333,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   inputError: { borderColor: colors.warning },
+  rangeText: { color: colors.warning, fontSize: 13, lineHeight: 18 },
   preview: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 2 },
   previewLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   previewValue: { color: colors.text, fontSize: 20, fontWeight: '800' },

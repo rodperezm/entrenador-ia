@@ -119,7 +119,7 @@ export const QUICK_ROUTINES: QuickRoutine[] = [
     tone: 'gold',
     exerciseIds: ['jumping_jacks', 'wrist_mobility', 'arm_circles', 'worlds_greatest_stretch', 'lateral_shuffle'],
     intro:
-      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo poco a poco: al terminar deberías sentirte caliente, no cansado.',
+      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo poco a poco: al terminar deberías sentir el cuerpo caliente, no cansancio.',
   },
   {
     // Todo de pie, para hacerlo en la cancha apoyado en la reja. En pádel lo que más se lesiona es el
@@ -154,7 +154,7 @@ export const QUICK_ROUTINES: QuickRoutine[] = [
     tone: 'orange',
     exerciseIds: ['jumping_jacks', 'leg_swings_side', 'worlds_greatest_stretch', 'air_squat', 'lateral_shuffle'],
     intro:
-      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo poco a poco: al terminar deberías sentirte caliente, no cansado.',
+      'Te guiamos ejercicio por ejercicio, con cuenta regresiva y sonido. Empieza suave y sube el ritmo poco a poco: al terminar deberías sentir el cuerpo caliente, no cansancio.',
   },
 ];
 

@@ -119,11 +119,11 @@ test('medallas: lo logrado y las próximas metas', () => {
   const list = medals(records, folds, profile);
   assert.deepEqual(
     list.filter((m) => m.earned).map((m) => m.title),
-    ['Saliste del rojo en cintura-estatura', '−10 cm con la cinta', '−3 kg de grasa', '−1 kg en la balanza', '4 semanas midiendo'],
+    ['Saliste del rojo en cintura-altura', '−10 cm con la cinta', '−3 kg de grasa', '−1 kg en la balanza', '4 semanas midiendo'],
   );
   assert.deepEqual(
     list.filter((m) => !m.earned).map((m) => m.title),
-    ['Cintura-estatura · verde con cintura de menos de 88,5 cm', '% de grasa · faltan 2,6 puntos para «promedio»'],
+    ['Cintura-altura · verde con cintura de menos de 88,5 cm', '% de grasa · faltan 2,6 puntos para «promedio»'],
   );
 });
 

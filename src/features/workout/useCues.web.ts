@@ -1,5 +1,4 @@
 import { Asset } from 'expo-asset';
-import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect } from 'react';
 import { audioContext, wakeAudio } from './webAudio';
 
@@ -54,6 +53,25 @@ function playSound(sound: Sound) {
   source.start();
 }
 
+// Vibración (solo Android: iPhone no deja vibrar desde el navegador). Con el teléfono en el suelo un
+// pulso corto no se siente: los cambios de fase vibran largo y cada número del 3-2-1, corto.
+const BUZZ: Partial<Record<Cue, number | number[]>> = {
+  work: 500,
+  rest: [220, 120, 220],
+  count: 90,
+  done: [300, 150, 300, 150, 600],
+};
+
+function vibrate(cue: Cue) {
+  const pattern = BUZZ[cue];
+  if (pattern == null || typeof navigator === 'undefined' || !navigator.vibrate) return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // El navegador no lo permite: se sigue solo con el sonido.
+  }
+}
+
 const TOUCH_EVENTS = ['touchend', 'click'] as const;
 
 // Avisos del entrenamiento en el navegador: mismos sonidos que en el teléfono.
@@ -68,8 +86,15 @@ export function useCues(enabled: boolean) {
     (cue: Cue) => {
       if (!enabled) return;
       playSound(cue);
-      if (cue === 'work' || cue === 'rest') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
-      if (cue === 'done') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      vibrate(cue);
+    },
+    [enabled],
+  );
+
+  // Solo la vibración, para cuando el sonido ya viene por otro lado (la pista del temporizador).
+  const buzz = useCallback(
+    (cue: Cue) => {
+      if (enabled) vibrate(cue);
     },
     [enabled],
   );
@@ -81,5 +106,5 @@ export function useCues(enabled: boolean) {
     [enabled],
   );
 
-  return { play, say };
+  return { play, say, buzz };
 }

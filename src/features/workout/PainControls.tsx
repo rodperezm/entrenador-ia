@@ -130,7 +130,9 @@ const styles = StyleSheet.create({
   evenRow: { flexDirection: 'row', gap: 6 },
   evenChip: { flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 10 },
   chip: {
-    minWidth: 40,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: radius.md,

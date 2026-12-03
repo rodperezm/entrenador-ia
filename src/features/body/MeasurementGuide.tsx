@@ -199,7 +199,7 @@ export function MeasurementGuide({
             <IndexCard
               title="IMC · Índice de masa corporal"
               formula={<Fraction top="peso (kg)" bottom="altura (m)²" />}
-              text="Relaciona tu peso con tu estatura. Es una referencia rápida, aunque no distingue músculo de grasa. Para eso está el % de grasa."
+              text="Relaciona tu peso con tu altura. Es una referencia rápida, aunque no distingue músculo de grasa. Para eso está el % de grasa."
               bands={[['Menos de 25', '25 a 30', 'Más de 30']]}
             />
             <IndexCard
@@ -213,7 +213,7 @@ export function MeasurementGuide({
               )}
             />
             <IndexCard
-              title="ICE · Índice cintura-estatura"
+              title="ICE · Índice cintura-altura"
               formula={<Fraction top="cintura (cm)" bottom="altura (cm)" />}
               text="La cintura debería medir menos de la mitad de tu altura. Funciona igual aunque tengas mucha masa muscular."
               bands={[['Menos de 0,50', '0,50 a 0,60', 'Desde 0,60']]}

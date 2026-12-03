@@ -163,7 +163,7 @@ export const EXTRA_WARMUP_PREHAB: ExerciseInput[] = [
     steps: [
       'Rodillas un poco dobladas, peso en la punta de los pies, como esperando la pelota.',
       'Da 3 o 4 pasos cortos de lado, sin cruzar los pies, y vuelve hacia el otro lado.',
-      'Antes de cambiar de dirección, da un saltito corto con los dos pies y quedas listo para golpear.',
+      'Antes de cambiar de dirección, da un saltito corto con los dos pies y quedas en posición para golpear.',
     ],
     cues: ['Pasos cortos y rápidos; el tronco se mantiene derecho.'],
     safety: { jumping: 'Sin el saltito: solo desplázate de lado.' },

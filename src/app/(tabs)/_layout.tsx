@@ -74,7 +74,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="tabata"
         options={{
-          title: 'Temporizador HIIT',
+          title: 'HIIT',
           tabBarLabel: 'HIIT',
           tabBarIcon: ({ color, size }) => <Ionicons name="timer-outline" color={color as string} size={size} />,
         }}

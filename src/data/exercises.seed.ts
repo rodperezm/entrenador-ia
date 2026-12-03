@@ -669,7 +669,7 @@ const defs: ExerciseInput[] = [
   {
     id: 'kb_calf_raise',
     name: 'Elevación de talones con kettlebell',
-    description: 'Fuerza de gemelos y estabilidad de tobillo.',
+    description: 'Fuerza de pantorrillas y estabilidad de tobillo.',
     blocks: ['main_strength', 'prehab'],
     groups: ['legs'],
     pattern: 'calf',
@@ -1153,8 +1153,8 @@ const defs: ExerciseInput[] = [
   },
   {
     id: 'stretch_calf_wall',
-    name: 'Estiramiento de gemelos en pared',
-    description: 'Estiramiento de pantorrilla.',
+    name: 'Estiramiento de pantorrillas en pared',
+    description: 'Estiramiento de pantorrillas.',
     blocks: ['cooldown'],
     groups: ['legs'],
     pattern: 'stretch',

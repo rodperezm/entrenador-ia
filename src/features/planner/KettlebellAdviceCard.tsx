@@ -44,7 +44,7 @@ export function KettlebellAdviceCard() {
   const shown = advice.exercises.slice(0, 3);
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Estás listo para una kettlebell de {advice.nextKg} kg</Text>
+      <Text style={styles.title}>Ya puedes pasar a una kettlebell de {advice.nextKg} kg</Text>
       <Text style={styles.text}>
         Ya dominas tus {advice.currentKg} kg en {join(shown)}: completas todas las series al tope, con esfuerzo
         controlado y sin dolor.

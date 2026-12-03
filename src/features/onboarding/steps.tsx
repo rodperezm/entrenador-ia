@@ -77,7 +77,20 @@ const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x
 
 // ---------- Portada (antes del paso 1, solo la primera vez) ----------
 
-export function IntroScreen({ onStart, onExisting }: { onStart: () => void; onExisting?: () => void }) {
+// Android en el navegador (la app instalada desde Chrome también cuenta).
+const IS_ANDROID_WEB = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent ?? '');
+
+// `signedIn`: ya entró con su cuenta, pero la cuenta no trae perfil (nunca terminó el registro). Sin
+// decirlo, la portada se ve igual que antes de entrar y parece que no funcionó.
+export function IntroScreen({
+  onStart,
+  onExisting,
+  signedIn = false,
+}: {
+  onStart: () => void;
+  onExisting?: () => void;
+  signedIn?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const [fontsLoaded] = useFonts({ BebasNeue_400Regular });
   const display = fontsLoaded ? { fontFamily: 'BebasNeue_400Regular' } : styles.displayFallback;
@@ -97,8 +110,13 @@ export function IntroScreen({ onStart, onExisting }: { onStart: () => void; onEx
           plan que cuide lo que te molesta.
         </Text>
       </ScrollView>
+      {signedIn && (
+        <Text style={styles.introNotice} accessibilityRole="alert">
+          Ya entraste con tu cuenta. Falta tu registro: toca «Empezar» para completarlo.
+        </Text>
+      )}
       <Button label="Empezar" onPress={onStart} />
-      {CLOUD_BACKUP_READY && (
+      {CLOUD_BACKUP_READY && !signedIn && (
         <Button
           label="Ya tengo cuenta"
           variant="ghost"
@@ -242,6 +260,8 @@ export function AboutStep({ draft, update }: StepProps) {
             maximumDate={new Date(new Date().getFullYear() - 12, 11, 31)}
             invalid={!birthOk}
           />
+          {/* El calendario de Chrome en Android parte en el mes: sin esto, se retrocede mes a mes hasta el año. */}
+          {IS_ANDROID_WEB && <Text style={styles.hint}>En el calendario, toca el año para cambiarlo.</Text>}
           {!birthOk && <Text style={styles.error}>Elige una fecha válida (entre 12 y 100 años).</Text>}
 
           <Text style={styles.label}>Altura en cm (opcional)</Text>
@@ -822,6 +842,7 @@ const styles = StyleSheet.create({
   introLogo: { width: 260, height: 260 },
   introBrand: { color: colors.accent, fontSize: 24, letterSpacing: 1.5 },
   introHeadline: { color: colors.text, fontSize: 46, lineHeight: 50, textAlign: 'center' },
+  introNotice: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '700', textAlign: 'center' },
   introBody: {
     color: colors.textMuted,
     fontSize: 16,
@@ -844,6 +865,8 @@ const styles = StyleSheet.create({
   typeChip: {
     paddingHorizontal: 10,
     paddingVertical: 7,
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
@@ -889,7 +912,7 @@ const styles = StyleSheet.create({
   },
   weightOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   dayChips: { flexDirection: 'row', gap: 4 },
-  dayChip: { flex: 1, width: undefined, minWidth: 0, paddingVertical: 10 },
+  dayChip: { flex: 1, width: undefined, minWidth: 0, paddingVertical: 10, minHeight: 44, justifyContent: 'center' },
   dayChipText: { fontSize: 13 },
   weightText: { color: colors.text, fontWeight: '700', fontSize: 15 },
   flags: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },

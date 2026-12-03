@@ -112,7 +112,7 @@ export function SportSection({
               </View>
               <Text style={styles.muted}>
                 {sport.timing === 'before'
-                  ? 'Llegas cansado: la Fuerza va más liviana y sin nada técnico ni explosivo.'
+                  ? 'Llegas con cansancio: la Fuerza va más liviana y sin nada técnico ni explosivo.'
                   : sport.timing === 'after'
                     ? 'La Fuerza va más corta y no cansa lo que vas a necesitar en la cancha.'
                     : 'Con varias horas de separación, basta con no cargar fuerte la misma zona.'}

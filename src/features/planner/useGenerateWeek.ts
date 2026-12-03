@@ -11,6 +11,7 @@ import { useBody } from '@/state/body';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
 import { useProfile } from '@/state/profile';
+import { showToast } from '@/components/Toast';
 import { isOnline } from '@/lib/online';
 import { AiPlanError, buildAiRequest, generateWeekWithAi } from './aiPlan';
 import { mergeReadjusted, remainingDays } from './readjust';
@@ -40,8 +41,14 @@ export function useGenerateWeek() {
     const { lockedByDay, rotate } = weekLocks(plan, meta.cycleBlock, EXERCISES, week.days);
     // La preparación previa al lunes es técnica: la arman las reglas, sin gastar IA.
     if (cycleInfo(sessions, profile, week.days).preparation) {
-      const result = generateWeekByRules(week, profile, EXERCISES, sessions, Date.now(), lockedByDay, rotate);
-      await savePlan({ ...result, ...meta, generator: 'rules' });
+      // Se arma al instante y sin pantalla de espera: sin un aviso no queda claro si pasó algo.
+      try {
+        const result = generateWeekByRules(week, profile, EXERCISES, sessions, Date.now(), lockedByDay, rotate);
+        await savePlan({ ...result, ...meta, generator: 'rules' });
+        showToast('Listo: armamos tus días de preparación.');
+      } catch {
+        setNotice('No pudimos armar tus días de preparación. Inténtalo de nuevo.');
+      }
       setGenerating(false);
       return;
     }
@@ -139,7 +146,7 @@ export function useGenerateWeek() {
     const remaining = remainingDays(week.days, sessions);
     if (!remaining.length) return;
     if (!isOnline()) {
-      setNotice('Estás sin conexión: tu semana sigue igual. Cuando vuelva, podrás reajustarla con IA.');
+      setNotice('Estás sin conexión: tu semana sigue igual. Cuando vuelva, podrás volver a armarla con IA.');
       return;
     }
     setGenerating(true);

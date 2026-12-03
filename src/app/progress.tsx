@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Button } from '@/components/ui';
 import { EXERCISES, EXERCISES_BY_ID } from '@/data/exercises.seed';
 import { cycleInfo } from '@/domain/cycle';
 import { type ExerciseProgress, progressSummary } from '@/domain/progress';
@@ -43,6 +44,9 @@ export default function ProgressScreen() {
           Cuando termines tu primera sesión, verás tu constancia, cómo mejoran tus ejercicios de Fuerza y tu avance con
           la kettlebell.
         </Text>
+        <View style={styles.emptyAction}>
+          <Button label="Ir a Hoy" onPress={() => router.navigate('/')} />
+        </View>
       </View>
     );
   }
@@ -123,7 +127,7 @@ export default function ProgressScreen() {
         </Text>
       </Card>
 
-      <Card icon="barbell-outline" title={featured.length ? 'Tu fuerza · ejercicios ancla del ciclo' : 'Tu fuerza'}>
+      <Card icon="barbell-outline" title={featured.length ? 'Tu fuerza · ejercicios que repetimos para medir tu avance' : 'Tu fuerza'}>
         {main.length ? (
           main.map((e) => <ExerciseRow key={e.id} e={e} />)
         ) : (
@@ -242,6 +246,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 40 },
   empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm },
   emptyTitle: { color: colors.text, ...display(26), textAlign: 'center' },
+  emptyAction: { alignSelf: 'stretch', marginTop: spacing.md },
   emptyText: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   headlineCard: { borderWidth: 1, borderColor: colors.accent },

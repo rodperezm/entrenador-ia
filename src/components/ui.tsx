@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing } from '@/theme';
@@ -60,7 +61,15 @@ export function OptionCard({
           <Text style={styles.cardTitle}>{title}</Text>
           {description ? <Text style={styles.cardDesc}>{description}</Text> : null}
         </View>
-        {locked ? <Text style={styles.lockedTag}>BASE</Text> : <Check checked={selected} />}
+        {/* Fija: el candado dice que no se puede quitar, para que nadie la toque esperando que cambie. */}
+        {locked ? (
+          <View style={styles.lockedRow}>
+            <Ionicons name="lock-closed" size={14} color={colors.textMuted} />
+            <Text style={styles.lockedTag}>Siempre incluida</Text>
+          </View>
+        ) : (
+          <Check checked={selected} />
+        )}
       </View>
       {children}
     </Pressable>
@@ -143,21 +152,23 @@ const styles = StyleSheet.create({
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
   cardDesc: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
-  lockedTag: { color: colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  lockedRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  lockedTag: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   check: { borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   checkMark: { color: colors.onAccent, fontWeight: '900', fontSize: 14 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  // 44 es el mínimo cómodo para el dedo (se toca entrenando, con las manos cansadas).
   stepBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepBtnText: { color: colors.text, fontSize: 20, fontWeight: '700', lineHeight: 22 },
   stepValue: { color: colors.text, fontSize: 18, fontWeight: '800', minWidth: 44, textAlign: 'center' },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 6 },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 6, minHeight: 44 },
   checkLabel: { color: colors.text, fontSize: 14, flex: 1 },
 });

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { showToast } from '@/components/Toast';
 import { EXERCISES } from '@/data/exercises.seed';
 import { pendingPainFollowUp } from '@/domain/checkIn';
 import type { PainFollowUp } from '@/domain/schema';
@@ -11,6 +12,13 @@ const OPTIONS: { id: PainFollowUp; label: string }[] = [
   { id: 'same', label: 'Igual' },
   { id: 'worse', label: 'Peor' },
 ];
+
+// La tarjeta desaparece al responder: el aviso confirma que la respuesta quedó y qué pasa con ella.
+const ANSWERED: Record<PainFollowUp, string> = {
+  better: 'Anotado. Qué bueno que va mejor.',
+  same: 'Anotado: seguimos cuidando esa zona.',
+  worse: 'Anotado: vamos a cambiar esos ejercicios.',
+};
 
 // Al día siguiente de un dolor moderado o fuerte: con «Peor», esos ejercicios se cambian.
 export function PainFollowUpCard() {
@@ -28,7 +36,10 @@ export function PainFollowUpCard() {
         {OPTIONS.map((o) => (
           <Pressable accessibilityRole="button"
             key={o.id}
-            onPress={() => updateSession(pending.sessionId, { painFollowUp: o.id })}
+            onPress={() => {
+              updateSession(pending.sessionId, { painFollowUp: o.id });
+              showToast(ANSWERED[o.id]);
+            }}
             style={({ pressed }) => [styles.chip, pressed && { opacity: 0.7 }]}
           >
             <Text style={styles.chipText}>{o.label}</Text>

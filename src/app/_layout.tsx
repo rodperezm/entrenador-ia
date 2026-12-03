@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { ConfirmHost } from '@/components/ConfirmDialog';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { ToastHost } from '@/components/Toast';
 import { WebSafeArea } from '@/components/WebSafeArea';
 import { BodyProvider } from '@/state/body';
 import { HistoryProvider } from '@/state/history';
@@ -83,6 +84,7 @@ export default function RootLayout() {
                   <Stack.Screen name="camino" options={{ title: 'Tu camino con la kettlebell' }} />
                 </Stack>
                 <ConfirmHost />
+                <ToastHost />
               </WebSafeArea>
             </SyncProvider>
           </BodyProvider>

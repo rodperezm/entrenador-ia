@@ -167,7 +167,7 @@ function Runner({ steps, vivid }: { steps: RoutineStep[]; vivid: string }) {
 
       <View style={styles.controls}>
         <View style={styles.control}>
-          <Button label={paused ? 'Seguir' : 'Pausar'} variant="secondary" onPress={() => setPaused(!paused)} />
+          <Button label={paused ? 'Continuar' : 'Pausar'} variant="secondary" onPress={() => setPaused(!paused)} />
         </View>
         <View style={styles.control}>
           <Button

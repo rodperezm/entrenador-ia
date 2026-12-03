@@ -1,5 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { BodyMap } from '@/components/BodyMap';
 import { Button } from '@/components/ui';
 import { AFTER_WARMUP_OPTIONS, ARRIVAL_OPTIONS, ZONES } from '@/domain/checkIn';
@@ -38,12 +39,30 @@ const PAIN_LEVELS: Choice<1 | 2 | 3>[] = [
 ];
 
 // Al empezar: cómo llega la persona. Con dolor, pregunta dónde y cuánto.
-export function ArrivalQuestion({ onAnswer, insetTop }: { onAnswer: (c: CheckIn) => void; insetTop: number }) {
+// La X sale sin registrar nada: quien entró por error no tiene que responder para irse.
+export function ArrivalQuestion({
+  onAnswer,
+  onClose,
+  insetTop,
+}: {
+  onAnswer: (c: CheckIn) => void;
+  onClose: () => void;
+  insetTop: number;
+}) {
   const [zone, setZone] = useState<BodyZone | null>(null);
   const [askingPain, setAskingPain] = useState(false);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insetTop + 40 }]}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insetTop + spacing.md }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Salir sin empezar"
+        onPress={onClose}
+        hitSlop={12}
+        style={styles.close}
+      >
+        <Ionicons name="close" size={28} color={colors.text} />
+      </Pressable>
       {!askingPain ? (
         <>
           <Text style={styles.title}>¿Cómo llegas hoy?</Text>
@@ -124,7 +143,7 @@ export function checkInMessage(c: CheckIn, day: { warmup: boolean; strength: boo
   if (c.arrival === 'tired') {
     if (!day.strength) return 'Estirar con cansancio ayuda. Hazlo a tu ritmo, sin forzar.';
     if (!day.warmup)
-      return 'Empieza suave y mira cómo responde tu cuerpo. Si sigues cansado, deja 2 o 3 repeticiones en reserva.';
+      return 'Empieza suave y mira cómo responde tu cuerpo. Si el cansancio sigue, deja 2 o 3 repeticiones en reserva.';
     return 'Hagamos el calentamiento y vemos cómo te sientes.';
   }
   if (c.arrival === 'pain' && c.painZone) {
@@ -139,6 +158,7 @@ export function checkInMessage(c: CheckIn, day: { warmup: boolean; strength: boo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.xl, gap: spacing.lg, paddingBottom: 48 },
+  close: { alignSelf: 'flex-start', width: 44, height: 44, justifyContent: 'center' },
   title: { color: colors.text, ...display(38), textAlign: 'center' },
   hero: { color: colors.accent, fontSize: 17, fontWeight: '800', textAlign: 'center', marginTop: -spacing.sm },
 });

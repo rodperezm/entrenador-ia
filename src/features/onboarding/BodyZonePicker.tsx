@@ -81,7 +81,7 @@ const FIGURE: ExtendedBodyPart[] = [
 const HEIGHT = 420;
 const WIDTH = HEIGHT / 2;
 const DOT = 22; // punto visible
-const TARGET = 40; // área que responde al dedo
+const TARGET = 44; // área que responde al dedo
 
 type Props = {
   gender: Gender;
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     padding: 3,
     gap: 3,
   },
-  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: radius.pill },
+  segmentItem: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingVertical: 9, borderRadius: radius.pill },
   segmentOn: { backgroundColor: colors.surfaceAlt },
   segmentText: { color: colors.textMuted, fontWeight: '700', fontSize: 14 },
   segmentTextOn: { color: colors.text },

@@ -4,6 +4,7 @@ import { type ComponentProps, useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { confirmAction } from '@/components/ConfirmDialog';
 import { KeyboardDoneBar } from '@/components/KeyboardDoneBar';
+import { showToast } from '@/components/Toast';
 import { Button } from '@/components/ui';
 import { BackupSetup } from '@/features/account/BackupSetup';
 import { buildDataWorkbook } from '@/features/account/excelExport';
@@ -22,16 +23,31 @@ function saveFile(blob: Blob, name: string) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  // El navegador descarga sin cambiar la pantalla: sin esto parece que el botón no hizo nada.
+  showToast('Listo: el archivo quedó en tu carpeta Descargas.');
 }
 
 export default function AccountScreen() {
   const { enabled } = useSync();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
+  // Cerrar sesión o borrar la cuenta cambian esta pantalla por la de entrar: el aviso de que
+  // resultó vive aquí arriba para que no desaparezca con el cambio.
+  const [notice, setNotice] = useState<string | null>(null);
   return (
     <>
       <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Stack.Screen options={{ title: 'Cuenta y respaldo' }} />
-        {enabled ? <BackupActive /> : <BackupSetup initialMode={mode === 'existing' ? 'existing' : 'new'} />}
+        {notice && !enabled && (
+          <View style={styles.notice} accessibilityRole="alert">
+            <Ionicons name="checkmark-circle-outline" size={20} color={colors.text} />
+            <Text style={styles.noticeText}>{notice}</Text>
+          </View>
+        )}
+        {enabled ? (
+          <BackupActive onDone={setNotice} />
+        ) : (
+          <BackupSetup initialMode={mode === 'existing' ? 'existing' : 'new'} />
+        )}
       </ScrollView>
       <KeyboardDoneBar />
     </>
@@ -43,14 +59,21 @@ function ActionRow({
   label,
   onPress,
   danger,
+  disabled,
 }: {
   icon: ComponentProps<typeof Ionicons>['name'];
   label: string;
   onPress: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [styles.row, (pressed || disabled) && { opacity: disabled ? 0.4 : 0.7 }]}
+    >
       <Ionicons name={icon} size={22} color={danger ? colors.accent : colors.text} />
       <Text style={[styles.rowLabel, danger && { color: colors.accent }]}>{label}</Text>
       {!danger && <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />}
@@ -58,12 +81,23 @@ function ActionRow({
   );
 }
 
-function BackupActive() {
+function BackupActive({ onDone }: { onDone: (notice: string | null) => void }) {
   const { status, email, lastSyncAt, syncNow, signOut, signInAgain, removeAccount, wipeLocal, exportData } = useSync();
   const { profile } = useProfile();
   const { sessions } = useHistory();
   const { records, folds } = useBody();
   const [error, setError] = useState<string | null>(null);
+  // Lo que se está haciendo («Borrando tu cuenta…»): mientras dura, las acciones de la cuenta se apagan.
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = (working: string, action: () => Promise<unknown>, done: string | null, failed: string) => {
+    setError(null);
+    onDone(null);
+    setBusy(working);
+    return action()
+      .then(() => onDone(done))
+      .catch(() => setError(failed))
+      .finally(() => setBusy(null));
+  };
 
   const lost = status === 'signed_out';
   const pending = status === 'pending' || lost;
@@ -102,7 +136,13 @@ function BackupActive() {
       title: '¿Cerrar sesión en este teléfono?',
       message: 'Dejará de sincronizar. Tu respaldo y lo guardado en este teléfono se mantienen.',
       label: 'Cerrar sesión',
-      onConfirm: signOut,
+      onConfirm: () =>
+        run(
+          'Cerrando sesión…',
+          signOut,
+          'Sesión cerrada. Tus datos siguen en este teléfono.',
+          'No se pudo cerrar la sesión. Inténtalo de nuevo.',
+        ),
     });
 
   const askWipe = () =>
@@ -114,9 +154,12 @@ function BackupActive() {
       label: 'Borrar de este teléfono',
       danger: true,
       onConfirm: () =>
-        wipeLocal()
-          .then(() => router.replace('/onboarding'))
-          .catch(() => setError('No se pudo borrar. Inténtalo de nuevo.')),
+        run(
+          'Borrando los datos de este teléfono…',
+          () => wipeLocal().then(() => router.replace('/onboarding')),
+          null,
+          'No se pudo borrar. Inténtalo de nuevo.',
+        ),
     });
 
   const askDelete = () =>
@@ -127,7 +170,12 @@ function BackupActive() {
       label: 'Borrar mi cuenta',
       danger: true,
       onConfirm: () =>
-        removeAccount().catch(() => setError('No se pudo borrar. Revisa tu conexión e inténtalo de nuevo.')),
+        run(
+          'Borrando tu cuenta…',
+          removeAccount,
+          'Tu cuenta y tu respaldo se borraron. Lo guardado en este teléfono se mantiene.',
+          'No se pudo borrar. Revisa tu conexión e inténtalo de nuevo.',
+        ),
     });
 
   return (
@@ -173,12 +221,28 @@ function BackupActive() {
 
       <Text style={styles.section}>Tu cuenta</Text>
       <View style={styles.group}>
-        <ActionRow icon="log-out-outline" label="Cerrar sesión en este teléfono" onPress={askSignOut} />
+        <ActionRow icon="log-out-outline" label="Cerrar sesión en este teléfono" onPress={askSignOut} disabled={!!busy} />
         <View style={styles.rowDivider} />
-        <ActionRow icon="phone-portrait-outline" label="Borrar los datos de este teléfono" onPress={askWipe} />
+        <ActionRow
+          icon="phone-portrait-outline"
+          label="Borrar los datos de este teléfono"
+          onPress={askWipe}
+          disabled={!!busy}
+        />
         <View style={styles.rowDivider} />
-        <ActionRow icon="trash-outline" label="Borrar mi cuenta y mi respaldo" onPress={askDelete} danger />
+        <ActionRow
+          icon="trash-outline"
+          label="Borrar mi cuenta y mi respaldo"
+          onPress={askDelete}
+          danger
+          disabled={!!busy}
+        />
       </View>
+      {busy && (
+        <Text style={styles.busy} accessibilityRole="alert">
+          {busy}
+        </Text>
+      )}
       {error && <Text style={styles.error}>{error}</Text>}
     </>
   );
@@ -189,6 +253,18 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: 48 },
   body: { color: colors.textMuted, fontSize: 15, lineHeight: 21 },
   error: { color: colors.warning, fontSize: 14, lineHeight: 20 },
+  busy: { color: colors.text, fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  noticeText: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600', flex: 1 },
   statusCard: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,

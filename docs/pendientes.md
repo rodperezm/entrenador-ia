@@ -184,6 +184,7 @@ Notas dentro del alcance: Gemini 9,2 y 9,0; ChatGPT 8,0 y 8,1. Meta de 8 cumplid
 Publicado: UX 1 a 4, 6 y 7 (pantalla de error, menú de perfil y cuenta, «Mi perfil» con pasos sueltos, avance de la IA, confirmaciones propias, aviso sin conexión) y UI 1 a 6 (paleta de la página, letra de la marca en títulos, textos de 12 puntos o más, lectores de pantalla, colores en el tema, pantalla de carga).
 - [ ] UX 5, pestaña «Tabata/HIIT»: en espera. Primero probar el HIIT y el AMRAP con reloj dentro del entrenamiento; si cubren ese uso, sacar la pestaña y dejar el temporizador como acceso en Hoy.
 - [ ] Probar en el teléfono: barra superior en iPhone (el título se cortaba arriba), una semana real con IA, y el lector de pantalla (VoiceOver).
+- [ ] Que la app abra sin señal (hallazgo A-06 de la revisión del 02-12-2026): guardar una copia de la app en el teléfono. Va en versión aparte, después de pasar la 1.31.0 a producción: hay que diseñar cómo se actualiza (que nadie quede pegado en una versión antigua) y probar en iPhone y Android en modo avión.
 - [ ] Prueba inicial de capacidad: mediría solo la condición física, ahora que la experiencia con kettlebell es una pregunta aparte. Faltan los umbrales; llevarlos al experto.
 
 ## 10. Operación (13-11-2026)

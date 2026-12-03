@@ -22,7 +22,7 @@ const PLACE = { home: 'Casa', park: 'Parque' };
 const PAIN = ['Nada', 'Leve', 'Moderado', 'Fuerte'];
 const SIDE = { left: 'Izquierdo', right: 'Derecho', both: 'Ambos' };
 const FORMAT = { hiit: 'HIIT', amrap: 'AMRAP' };
-const AFTER_WARMUP = { activated: 'Me activé', tired: 'Sigo cansado', very_tired: 'Muy cansado' };
+const AFTER_WARMUP = { activated: 'Me activé', tired: 'Sigo con cansancio', very_tired: 'Con mucho cansancio' };
 const FEELING = { wanted_more: 'Me quedé con ganas', right: 'Bien', tight: 'Con lo justo', too_much: 'Fue mucho' };
 const NEXT_DAY = { better: 'Mejor', same: 'Igual', worse: 'Peor' };
 const arrivalText = (c: CheckIn | undefined) => {
@@ -45,7 +45,7 @@ function profileSheet(p: LocalProfile | null): Sheet {
       ['Nombre', p.displayName],
       ['Nivel', LEVEL[p.level]],
       ['Fecha de nacimiento', p.birthDate],
-      ['Estatura (cm)', p.heightCm],
+      ['Altura (cm)', p.heightCm],
       ['Equipamiento', p.equipment.map((e) => EQUIPMENT[e]).join(', ')],
       ['En el parque', p.parkEquipment.map((e) => PARK_EQUIPMENT[e] ?? EQUIPMENT[e]).join(', ')],
       ['Kettlebells', kg(p.kettlebellWeightsKg, p.kettlebellPairsKg)],

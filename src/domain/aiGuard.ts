@@ -61,7 +61,7 @@ type GuardInput = {
 const REZONED_SUMMARY =
   'Entrenas 4 días o más: la Fuerza va dividida en tren inferior y tren superior. Ajustamos los días en que la IA mezcló zonas, para que cada una descanse.';
 const FIXED_KEPT_SUMMARY =
-  'La IA propuso cambiar tus ejercicios ancla de Fuerza a mitad del ciclo; los mantuvimos para que puedas medir tu avance.';
+  'La IA propuso cambiar, a mitad del ciclo, los ejercicios de Fuerza que repetimos para medir tu avance; los mantuvimos.';
 const PARTS: [BlockType, DayPart][] = [
   ['warmup', 'warmup'],
   ['prehab', 'prehab'],

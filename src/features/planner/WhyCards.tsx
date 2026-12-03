@@ -5,7 +5,7 @@ import { colors, radius, spacing } from '@/theme';
 
 // Las explicaciones de la semana y del día: el porqué de lo que propone la app, con datos reales.
 
-const TAG_LABEL = { anchor: '  · Ancla del ciclo', new: '  · Nuevo', back: '  · Vuelve esta semana', none: '' };
+const TAG_LABEL = { anchor: '  · Se repite para medir tu avance', new: '  · Nuevo', back: '  · Vuelve esta semana', none: '' };
 
 export function WhyWeek({ explanation, aiNote }: { explanation: WeekExplanation; aiNote: string | null }) {
   const [open, setOpen] = useState(false);
@@ -34,7 +34,7 @@ export function WhyWeek({ explanation, aiNote }: { explanation: WeekExplanation;
             <Text style={styles.link}>
               {showChanges
                 ? 'Ocultar los cambios'
-                : `Ver tus anclas, lo nuevo y qué cambia en Fuerza (${changes.length})`}
+                : `Ver lo que se repite, lo nuevo y qué cambia en Fuerza (${changes.length})`}
             </Text>
           </Pressable>
           {showChanges &&

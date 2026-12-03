@@ -15,7 +15,8 @@ import { type AccountStatus, decideAccess } from './accessRules';
 // muestra la pantalla que corresponde. Si no se puede consultar (sin conexión), vale la última
 // respuesta conocida, y si nunca hubo una, se deja pasar: sin conexión la app igual no sube nada.
 
-const CACHE_KEY = 'account-status.v1';
+export const ACCOUNT_STATUS_KEY = 'account-status.v1';
+const CACHE_KEY = ACCOUNT_STATUS_KEY;
 type Status = AccountStatus;
 
 export function AccessGate({ children }: { children: ReactNode }) {

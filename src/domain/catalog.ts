@@ -21,7 +21,7 @@ export const MUSCLES = {
   gluteus_medius: { label: 'Glúteo medio', group: 'legs' },
   adductors: { label: 'Aductores', group: 'legs' },
   hip_flexors: { label: 'Flexores de cadera', group: 'legs' },
-  calves: { label: 'Gemelos', group: 'legs' },
+  calves: { label: 'Pantorrillas', group: 'legs' },
   pectoralis_major: { label: 'Pectoral mayor', group: 'chest' },
   latissimus_dorsi: { label: 'Dorsal ancho', group: 'back' },
   trapezius: { label: 'Trapecio', group: 'back' },
