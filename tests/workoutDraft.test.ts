@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WorkoutSession } from '@/domain/schema';
-import { canResume, parseDraft, sessionFromDraft, sessionIdOf, type WorkoutDraft } from '@/domain/workoutDraft';
+import { activeMs, canResume, parseDraft, sessionFromDraft, sessionIdOf, type WorkoutDraft } from '@/domain/workoutDraft';
 
 const T0 = Date.parse('2026-11-09T10:00:00.000Z');
 const log = (itemKey: string, setNo: number, extra: object = {}) => ({
@@ -76,4 +76,19 @@ test('el dolor marcado en el ejercicio queda en sus series', () => {
       [2, true, 'left'],
     ],
   );
+});
+
+test('la pausa se guarda con el borrador; los borradores de antes de la 1.33.0 se siguen leyendo', () => {
+  const conPausa = draft({ pausedMs: 90_000 });
+  assert.equal(parseDraft(JSON.stringify(conPausa))?.pausedMs, 90_000);
+  const antiguo = parseDraft(JSON.stringify(draft()));
+  assert.ok(antiguo);
+  assert.equal(antiguo.pausedMs, undefined);
+  assert.equal(parseDraft(JSON.stringify({ ...draft(), pausedMs: -1 })), null);
+});
+
+test('el tiempo entrenando descuenta las pausas y nunca es negativo', () => {
+  assert.equal(activeMs({ startedAt: T0, pausedMs: 0, now: T0 + 30 * 60000 }), 30 * 60000);
+  assert.equal(activeMs({ startedAt: T0, pausedMs: 10 * 60000, now: T0 + 30 * 60000 }), 20 * 60000);
+  assert.equal(activeMs({ startedAt: T0, pausedMs: 40 * 60000, now: T0 + 30 * 60000 }), 0);
 });

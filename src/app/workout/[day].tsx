@@ -36,7 +36,7 @@ import { fmtClock } from '@/domain/session';
 import { setRestSec } from '@/domain/setRest';
 import { alternatingSplit, isPerSide, loadCount, sideLabel, weightLabel } from '@/domain/sides';
 import { DAY_LONG, effectiveDay, isMobilityDay } from '@/domain/week';
-import { canResume, sessionFromDraft, sessionIdOf, type WorkoutDraft } from '@/domain/workoutDraft';
+import { activeMs, canResume, sessionFromDraft, sessionIdOf, type WorkoutDraft } from '@/domain/workoutDraft';
 import { slotLabel } from '@/features/planner/describe';
 import { CANT_DO_OPTIONS, easierAlternative, replacementSlot } from '@/domain/cantDo';
 import { adjustForCheckIn, allowsFinisher } from '@/domain/checkIn';
@@ -79,6 +79,8 @@ const FEELING_NOTE: Record<Feeling, string> = {
 
 type Item = { key: string; block: BlockType; slot: ExerciseSlot };
 type Phase = 'work' | 'rest' | 'feedback';
+// Por qué se pausó: la persona (X, «atrás», «Terminar»), saltar el último ejercicio o dolor fuerte.
+type PauseReason = 'user' | 'skip' | 'pain';
 type Override = { reps?: number; seconds?: number; weight?: number | null };
 
 // Entrenamiento guiado: un ejercicio a la vez. «✓ Hecha» registra lo planificado,
@@ -88,6 +90,7 @@ const BOTTOM_BAR_SPACE = 140; // alto que tapa la hoja de confirmación, dolor o
 const ACTION_BAR_SPACE = 150; // alto de la barra fija con «Hecha» y las acciones
 // Reloj de la sesión: grande con espacio libre; chico en el descanso y en las preguntas.
 const DONE_LOCK_MS = 3000; // «Hecha» no responde al empezar el descanso
+const END_LOCK_MS = 1500; // «Terminar» no responde al abrir la pausa
 const CLOCK_LARGE = 88;
 const CLOCK_MEDIUM = 56;
 const CLOCK_SMALL = 32;
@@ -158,8 +161,14 @@ export default function WorkoutScreen() {
   const [closingDismissed, setClosingDismissed] = useState(false);
   const amrapResult = useRef<WorkoutSession['amrap']>(undefined);
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  const [endBySkip, setEndBySkip] = useState(false);
+  // Pausa: la X, «atrás» o «Terminar» primero pausan; desde ahí se continúa o se termina. Antes la
+  // pregunta de terminar tapaba la barra y su «Sí, terminar» caía donde va «Hecha»: un toque sin
+  // querer cortaba la sesión (pasó el 4-12-2026). `reason` cambia el texto de la pausa.
+  const [pause, setPause] = useState<{ at: number; reason: PauseReason } | null>(null);
+  // Tiempo en pausa ya cerrado: no cuenta en el reloj de la sesión.
+  const [pausedMs, setPausedMs] = useState(0);
+  // Lo registrado antes de terminar: si la sesión se terminó sin querer, se vuelve con esto.
+  const beforeFinish = useRef<(SetLog & { itemKey: string })[] | null>(null);
   const lastCount = useRef<number | null>(null);
   const [tickOn, setTickOn] = useState(true);
   const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
@@ -181,16 +190,24 @@ export default function WorkoutScreen() {
   const [draftChoice, setDraftChoice] = useState<'pending' | 'done'>('pending');
   // Terminar y guardar pasan una sola vez, aunque el botón reciba dos toques seguidos.
   const finishing = useRef(false);
+  const pauseFor = (reason: PauseReason) => setPause((p) => p ?? { at: Date.now(), reason });
+  // Continuar: el rato en pausa no cuenta, y el descanso sigue desde donde quedó.
+  const resume = () => {
+    if (!pause) return;
+    const away = Date.now() - pause.at;
+    setPausedMs((p) => p + away);
+    setRestEndsAt((r) => (r == null ? r : r + away));
+    setRestStartedAt((r) => (r == null ? r : r + away));
+    setPause(null);
+  };
   // «Atrás» del teléfono (Android) con el entrenamiento en curso: cierra lo que esté abierto o pregunta
   // antes de salir, igual que la X de arriba. Antes salía sin preguntar.
   const { release: releaseBack } = useWebBack(!!dayPlan && !!checkIn && finishedAt == null, () => {
     if (closing) setClosing(null);
     else if (cantDoSheet != null) setCantDoSheet(null);
     else if (painSheet != null) setPainSheet(null);
-    else if (confirmEnd) {
-      setConfirmEnd(false);
-      setEndBySkip(false);
-    } else setConfirmEnd(true);
+    else if (pause) resume();
+    else setPause({ at: Date.now(), reason: 'user' });
   });
   const savedOnce = useRef(false);
 
@@ -214,7 +231,10 @@ export default function WorkoutScreen() {
   // Descanso: tic-tac cada segundo (si está activo) y pitidos en los últimos 3; al
   // terminar vuelve solo a la siguiente serie. El tic-tac suena solo cuando el reloj
   // baja de a un segundo, no al empezar ni al sumar tiempo.
-  const restLeft = restEndsAt ? Math.ceil((restEndsAt - now) / 1000) : null;
+  // En pausa el reloj se detiene: el descanso y el tiempo de la sesión se miden hasta que se pausó.
+  const clockNow = pause ? pause.at : now;
+  const elapsedMs = activeMs({ startedAt, pausedMs, now: clockNow });
+  const restLeft = restEndsAt ? Math.ceil((restEndsAt - clockNow) / 1000) : null;
   useEffect(() => {
     if (restLeft == null || restLeft === lastCount.current) return;
     const prev = lastCount.current;
@@ -294,8 +314,13 @@ export default function WorkoutScreen() {
         ];
       });
     const allLogs = [...withPain, ...painOnly];
+    beforeFinish.current = doneLogs;
     setLogs(allLogs);
     const end = now;
+    // Se termina desde la pausa: ese rato tampoco cuenta como entrenamiento.
+    const paused = pausedMs + (pause ? end - pause.at : 0);
+    setPausedMs(paused);
+    setPause(null);
     setFinishedAt(end);
     setRestEndsAt(null);
     if (allLogs.length === 0) {
@@ -325,7 +350,7 @@ export default function WorkoutScreen() {
     // porque una sesión cuenta para el ciclo, la progresión y la IA.
     const taps = markTimes.current;
     const fastTaps = taps.length >= 4 && (taps[taps.length - 1] - taps[0]) / (taps.length - 1) < FAST_TAP_MS;
-    const tooShort = end - startedAt < SHORT_SESSION_MS;
+    const tooShort = activeMs({ startedAt, pausedMs: paused, now: end }) < SHORT_SESSION_MS;
     if (fastTaps || tooShort) {
       pendingSession.current = session;
       setSaveState({ ask: tooShort ? 'short' : 'fast' });
@@ -343,6 +368,19 @@ export default function WorkoutScreen() {
     setSaveState('saved');
   };
   const sessionId = sessionIdOf(startedAt);
+  // «Volver al entrenamiento»: se terminó sin querer y todavía no se guardó. Se sigue donde iba; el
+  // rato en la pantalla de término no cuenta como entrenamiento.
+  const backToWorkout = () => {
+    if (beforeFinish.current) setLogs(beforeFinish.current);
+    beforeFinish.current = null;
+    pendingSession.current = null;
+    finishing.current = false;
+    const away = finishedAt != null ? Date.now() - finishedAt : 0;
+    setPausedMs((p) => p + away);
+    setSaveState('saved');
+    setFinishedAt(null);
+    setPhase('work');
+  };
 
   // ---------- Entrenamiento sin terminar ----------
   const pendingDraft = draftChoice === 'pending' && entryDraft?.logs.length ? entryDraft : null;
@@ -366,6 +404,7 @@ export default function WorkoutScreen() {
       return;
     }
     setStartedAt(d.startedAt);
+    setPausedMs(d.pausedMs ?? 0);
     setLogs(d.logs);
     setCheckIn(d.checkIn);
     setOverrides(d.overrides);
@@ -385,7 +424,7 @@ export default function WorkoutScreen() {
   };
 
   if (finishedAt != null) {
-    const minutes = Math.round((finishedAt - startedAt) / 60000);
+    const minutes = Math.round(activeMs({ startedAt, pausedMs, now: finishedAt }) / 60000);
     const weightKg = latestWeight(records);
     // Con el tiempo real de la sesión y la intensidad promedio de la rutina.
     const kcal =
@@ -409,6 +448,7 @@ export default function WorkoutScreen() {
           removeSession(sessionId);
           setSaveState('discarded');
         }}
+        onBackToWorkout={backToWorkout}
       />
     );
   }
@@ -707,8 +747,7 @@ export default function WorkoutScreen() {
   const skip = () => {
     const isLast = items.every((it, j) => j === idx || isClosed(it));
     if (!isLast) return doSkip();
-    setEndBySkip(true);
-    setConfirmEnd(true);
+    pauseFor('skip');
   };
 
   // «No puedo hacerlo»: uno parecido y más simple, que se pueda hacer aquí y que no esté ya en el día.
@@ -860,12 +899,28 @@ export default function WorkoutScreen() {
   const split = timed ? null : alternatingSplit(item.slot.exerciseId, reps);
   const target = timed ? `${seconds} s${side ? ` ${side}` : ''}` : side ? `${reps} ${side}` : `${reps} reps`;
   const position = items.filter(isClosed).length + 1;
-  // Hojas que tapan la barra de acciones: confirmar término, dolor y «No puedo hacerlo».
-  const barOpen = confirmEnd || painSheet != null || cantDoSheet != null;
+  // Hojas que tapan la barra de acciones: dolor y «No puedo hacerlo».
+  const barOpen = painSheet != null || cantDoSheet != null;
   // «Hecha» y las acciones van fijas abajo, al alcance del pulgar (no durante la pregunta de esfuerzo).
   const actionsOpen = !barOpen && phase !== 'feedback';
   const clockSize =
     barOpen || phase !== 'work' ? CLOCK_SMALL : screenHeight < COMPACT_HEIGHT ? CLOCK_MEDIUM : CLOCK_LARGE;
+
+  if (pause) {
+    return (
+      <PauseScreen
+        reason={pause.reason}
+        elapsedMs={elapsedMs}
+        setsLogged={logs.length}
+        // «Terminar» no responde en su primer segundo y medio: un toque que iba a «Hecha» no termina.
+        endLocked={now - pause.at < END_LOCK_MS}
+        fontsLoaded={fontsLoaded}
+        insets={insets}
+        onResume={resume}
+        onEnd={() => (pause.reason === 'skip' ? doSkip() : finish())}
+      />
+    );
+  }
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -877,6 +932,7 @@ export default function WorkoutScreen() {
           day,
           location: dayPlan.location,
           startedAt,
+          pausedMs,
           planGeneratedAt: plan?.generatedAt ?? null,
           totalSets,
           logs,
@@ -900,16 +956,19 @@ export default function WorkoutScreen() {
       <View style={styles.top}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => setConfirmEnd(true)}
-          hitSlop={12}
-          accessibilityLabel="Terminar"
+          onPress={() => pauseFor('user')}
+          hitSlop={10}
+          style={styles.topIcon}
+          accessibilityLabel="Pausar"
         >
-          <Ionicons name="close" size={28} color={colors.text} />
+          {/* Pausar, no cerrar: desde la pausa se continúa o se termina. */}
+          <Ionicons name="pause" size={26} color={colors.text} />
+          <Text style={styles.topIconLabel}>Pausa</Text>
         </Pressable>
         <View style={{ alignItems: 'center' }}>
           <Text style={styles.topTitle}>{DAY_LONG[day]}</Text>
           <Text style={styles.topSub}>
-            {fmtClock((now - startedAt) / 1000)} · {Math.min(logs.length, totalSets)}/{totalSets} series
+            {fmtClock(elapsedMs / 1000)} · {Math.min(logs.length, totalSets)}/{totalSets} series
           </Text>
         </View>
         <View style={styles.topRight}>
@@ -976,7 +1035,7 @@ export default function WorkoutScreen() {
                 })}
             </View>
           ))}
-          <Button label="Terminar entrenamiento" variant="ghost" onPress={() => setConfirmEnd(true)} />
+          <Button label="Terminar entrenamiento" variant="ghost" onPress={() => pauseFor('user')} />
         </ScrollView>
       ) : (
         <ScrollView
@@ -1262,7 +1321,7 @@ export default function WorkoutScreen() {
                   { fontSize: clockSize, lineHeight: clockSize * 1.05 },
                 ]}
               >
-                {fmtClock((now - startedAt) / 1000)}
+                {fmtClock(elapsedMs / 1000)}
               </Text>
               <Text style={styles.clockLabel}>Tiempo de entrenamiento</Text>
             </View>
@@ -1305,10 +1364,10 @@ export default function WorkoutScreen() {
         </View>
       )}
 
-      {/* Hojas inferiores: confirmar término, dolor o «No puedo hacerlo» (tapan la barra de acciones) */}
+      {/* Hojas inferiores: dolor o «No puedo hacerlo» (tapan la barra de acciones). Terminar va por la pausa. */}
       {barOpen && (
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + spacing.md }]}>
-          {cantDoSheet != null && !confirmEnd ? (
+          {cantDoSheet != null ? (
             <CantDoSheet
               reason={cantDoSheet === 'ask' ? null : cantDoSheet}
               modification={ex ? modificationFor(ex) : ''}
@@ -1319,7 +1378,7 @@ export default function WorkoutScreen() {
               onSkip={skipCantDo}
               onClose={() => setCantDoSheet(null)}
             />
-          ) : painSheet != null && !confirmEnd ? (
+          ) : painSheet != null ? (
             <PainSheet
               sheet={painSheet}
               sidePicker={askSide ? <SidePicker side={painSide} onSide={setPainSide} /> : null}
@@ -1333,30 +1392,11 @@ export default function WorkoutScreen() {
               }}
               onEndToday={() => {
                 setPainSheet(null);
-                setConfirmEnd(true);
+                pauseFor('pain');
               }}
               onClose={() => setPainSheet(null)}
             />
-          ) : (
-            <>
-              <Text style={styles.barTitle}>¿Terminar el entrenamiento?</Text>
-              <Text style={styles.hint}>
-                {endBySkip ? 'Este es el último ejercicio que te queda: si lo saltas, el entrenamiento termina. ' : ''}
-                {logs.length
-                  ? `Se guardan las ${logs.length} series registradas.`
-                  : 'No has registrado series; no se guardará nada.'}
-              </Text>
-              <Button label="Sí, terminar" onPress={() => (endBySkip ? doSkip() : finish())} />
-              <Button
-                label="Seguir entrenando"
-                variant="ghost"
-                onPress={() => {
-                  setConfirmEnd(false);
-                  setEndBySkip(false);
-                }}
-              />
-            </>
-          )}
+          ) : null}
         </View>
       )}
     </View>
@@ -1555,6 +1595,77 @@ function ClosingCard({
   );
 }
 
+// Pausa: el reloj se detiene. «Continuar» va abajo, donde siempre está «Hecha»: un toque sin querer
+// sigue el entrenamiento. «Terminar» va más arriba, separado, y no responde en su primer segundo y medio.
+function PauseScreen({
+  reason,
+  elapsedMs,
+  setsLogged,
+  endLocked,
+  fontsLoaded,
+  insets,
+  onResume,
+  onEnd,
+}: {
+  reason: PauseReason;
+  elapsedMs: number;
+  setsLogged: number;
+  endLocked: boolean;
+  fontsLoaded: boolean;
+  insets: { top: number; bottom: number };
+  onResume: () => void;
+  onEnd: () => void;
+}) {
+  const sets = setsLogged === 1 ? 'la serie registrada' : `las ${setsLogged} series registradas`;
+  return (
+    <View
+      style={[
+        styles.screen,
+        { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.md, paddingHorizontal: spacing.lg },
+      ]}
+    >
+      <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
+      <View style={styles.pauseBody}>
+        <Ionicons name="pause-circle" size={56} color={colors.warning} />
+        <Text style={styles.summaryTitle}>En pausa</Text>
+        <Text
+          style={[
+            styles.clock,
+            fontsLoaded && { fontFamily: 'BebasNeue_400Regular' },
+            { fontSize: CLOCK_MEDIUM, lineHeight: CLOCK_MEDIUM * 1.05 },
+          ]}
+        >
+          {fmtClock(elapsedMs / 1000)}
+        </Text>
+        <Text style={styles.hint}>El reloj se detuvo. Sigue cuando quieras.</Text>
+        {reason === 'skip' && (
+          <Text style={styles.text}>Este es el último ejercicio que te queda: si lo saltas, el entrenamiento termina.</Text>
+        )}
+        {reason === 'pain' && (
+          <Text style={styles.text}>
+            Con dolor fuerte conviene parar por hoy. Si el dolor sigue o se repite, consulta a un profesional.
+          </Text>
+        )}
+        <Text style={styles.text}>
+          {setsLogged ? `Si terminas, se ${setsLogged === 1 ? 'guarda' : 'guardan'} ${sets}.` : 'Aún no registras series: si terminas, no se guarda nada.'}
+        </Text>
+        <View style={styles.pauseEnd}>
+          <Button
+            label={reason === 'skip' ? 'Saltar y terminar' : 'Terminar entrenamiento'}
+            variant="secondary"
+            disabled={endLocked}
+            onPress={onEnd}
+          />
+        </View>
+      </View>
+      <Pressable accessibilityRole="button" onPress={onResume} style={styles.doneBtn}>
+        <Ionicons name="play" size={26} color={colors.onAccent} />
+        <Text style={styles.doneText}>Continuar</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Summary({
   logs,
   minutes,
@@ -1566,6 +1677,7 @@ function Summary({
   saveState,
   onSave,
   onDiscard,
+  onBackToWorkout,
 }: {
   logs: SetLog[];
   minutes: number;
@@ -1577,6 +1689,7 @@ function Summary({
   saveState: SaveState;
   onSave: () => void;
   onDiscard: () => void;
+  onBackToWorkout: () => void;
 }) {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const insetsStyle = { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 };
@@ -1589,10 +1702,12 @@ function Summary({
         <Text style={styles.summaryTitle}>{asking ? '¿Guardamos esta sesión?' : 'No se guardó'}</Text>
         <Text style={styles.text}>
           {asking
-            ? `${saveState.ask === 'short' ? 'Duró menos de 5 minutos' : 'Las series se marcaron muy seguidas'}. Si fue sin querer, no la guardes: así no cambia tu próxima semana.`
+            ? `${saveState.ask === 'short' ? 'Duró menos de 5 minutos' : 'Las series se marcaron muy seguidas'}. Si terminaste sin querer, vuelve al entrenamiento. Si no fue en serio, no la guardes: así no cambia tu próxima semana.`
             : 'Esta sesión no cuenta para tu ciclo ni para tu próxima semana.'}
         </Text>
         {asking && <Button label="Sí, guardarla" onPress={onSave} />}
+        {/* Se terminó sin querer: se sigue donde iba, sin perder lo registrado. */}
+        {asking && <Button label="Volver al entrenamiento" variant="secondary" onPress={onBackToWorkout} />}
         {asking && <Button label="No guardar" variant="ghost" onPress={onDiscard} />}
         {!asking && <Button label="Volver a Hoy" onPress={goHome} />}
       </ScrollView>
@@ -1778,6 +1893,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   doneBtnLocked: { opacity: 0.4 },
+  pauseBody: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  pauseEnd: { alignSelf: 'stretch', marginTop: spacing.lg },
   doneText: { color: colors.onAccent, fontSize: 20, fontWeight: '900' },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },
   action: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },

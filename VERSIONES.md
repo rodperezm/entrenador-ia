@@ -52,6 +52,33 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.33.0 · 4 de diciembre de 2026
+
+Terminar un entrenamiento ya no se puede hacer por accidente: primero se pausa y desde la pausa se elige seguir o terminar. Nace del entrenamiento del 4 de diciembre, que se cortó dos veces y hubo que hacer en tres partes. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 4 de diciembre.** La base de datos y la función `generate-plan` no cambian.
+
+**Qué cambia para la persona**
+
+- La X de arriba a la izquierda ahora es **«Pausa»**. El reloj y el descanso se detienen mientras dura la pausa, y el rato en pausa no cuenta en el tiempo del entrenamiento.
+- En la pausa, **«Continuar»** queda abajo, donde siempre está «Hecho»: un toque sin querer sigue entrenando. **«Terminar entrenamiento»** queda más arriba y no responde durante el primer segundo y medio.
+- La pausa dice cuántas series se guardan si terminas, o que aún no hay nada registrado.
+- El «atrás» del teléfono también abre la pausa (y desde la pausa, vuelve al entrenamiento).
+- Saltar el último ejercicio, «Terminar entrenamiento» desde la lista y «Terminar por hoy» con dolor fuerte pasan por la misma pausa, con un aviso según el caso.
+- Si la sesión duró menos de 5 minutos o las series se marcaron muy seguidas, la pregunta «¿Guardamos esta sesión?» ahora tiene **«Volver al entrenamiento»**: vuelves donde estabas, con todo lo registrado.
+
+**Qué cambia por dentro**
+
+- App: `src/app/workout/[day].tsx`. Estado `pause` (`{ at, reason: 'user' | 'skip' | 'pain' }`) y `pausedMs` en vez de `confirmEnd`/`endBySkip`; componente `PauseScreen`; la hoja de confirmar término que ocupaba la barra de abajo se quitó; `Summary` recibe `onBackToWorkout` (`backToWorkout` repone las series anteriores al cierre, suma el rato en el resumen como pausa y vuelve a `phase: 'work'`).
+- `src/domain/workoutDraft.ts`: el borrador guarda `pausedMs` (opcional, así se leen los borradores de antes) y nueva función `activeMs` (tiempo entrenando sin pausas).
+- Pruebas: `tests/workoutDraft.test.ts` (2 nuevas; 235 en total).
+- La base de datos y la función de la IA no cambian.
+
+**Notas para quien siga el trabajo**
+
+- Qué pasó el 4-12-2026: la hoja «¿Terminar?» se abría con la X o con «atrás» (`useWebBack`, desde la 1.31.0) y su «Sí, terminar» quedaba justo donde está «Hecho». Un toque terminaba la sesión; con menos de 5 minutos, la pregunta de guardar no tenía salida. Las tres sesiones de ese día se fundieron a mano en producción en una sola (`smx9h7xfq`); las otras tres quedaron marcadas como borradas.
+- `resume` se define antes de `useWebBack` porque el «atrás» lo llama; no usar una ref asignada en el render (el revisor de React lo marca como error).
+- Probado en la app local (sin nube): pausa, reloj detenido, «Terminar» bloqueado al abrir, «atrás» abre la pausa, «Volver al entrenamiento» conserva las series. Falta probar en un teléfono real.
+- Volver atrás no pide cuidado: un borrador con `pausedMs` lo lee bien una versión anterior (zod ignora el campo de más).
+
 ### 1.32.0 · 3 de diciembre de 2026
 
 Segunda pasada de la revisión de uso (navegación, textos de botones y Android): menos pantallas sin salida, botones más fáciles de tocar, nombres iguales en toda la app y avisos antes de perder cambios. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 3 de diciembre.** Llegó a producción junto con la 1.30.0 y la 1.31.0; la función `generate-plan` quedó en su versión 35 en producción, publicada antes que la app.

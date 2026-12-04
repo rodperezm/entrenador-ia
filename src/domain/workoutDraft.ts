@@ -18,6 +18,7 @@ export const WorkoutDraft = z.object({
   day: DayOfWeek,
   location: z.enum(['home', 'park']),
   startedAt: z.number(), // ms: de aquí sale el id de la sesión
+  pausedMs: z.number().nonnegative().optional(), // tiempo en pausa: no cuenta en el reloj (desde la 1.33.0)
   savedAt: z.number(), // ms: último registro
   planGeneratedAt: z.string().nullable(), // la rutina con que se empezó
   totalSets: z.number().int().nonnegative(),
@@ -50,6 +51,10 @@ export function parseDraft(raw: string | null): WorkoutDraft | null {
 }
 
 export const sessionIdOf = (startedAt: number) => `s${startedAt.toString(36)}`;
+
+// Tiempo entrenando: desde que empezó, sin las pausas. Nunca negativo.
+export const activeMs = ({ startedAt, pausedMs, now }: { startedAt: number; pausedMs: number; now: number }) =>
+  Math.max(0, now - startedAt - pausedMs);
 
 const RESUME_MAX_MS = 18 * 3600 * 1000;
 
