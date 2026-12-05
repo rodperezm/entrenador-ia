@@ -76,7 +76,7 @@ Terminar un entrenamiento ya no se puede hacer por accidente: primero se pausa y
 
 - Qué pasó el 4-12-2026: la hoja «¿Terminar?» se abría con la X o con «atrás» (`useWebBack`, desde la 1.31.0) y su «Sí, terminar» quedaba justo donde está «Hecho». Un toque terminaba la sesión; con menos de 5 minutos, la pregunta de guardar no tenía salida. Las tres sesiones de ese día se fundieron a mano en producción en una sola (`smx9h7xfq`); las otras tres quedaron marcadas como borradas.
 - `resume` se define antes de `useWebBack` porque el «atrás» lo llama; no usar una ref asignada en el render (el revisor de React lo marca como error).
-- Probado en la app local (sin nube): pausa, reloj detenido, «Terminar» bloqueado al abrir, «atrás» abre la pausa, «Volver al entrenamiento» conserva las series. Falta probar en un teléfono real.
+- Probado en la app local (sin nube): pausa, reloj detenido, «Terminar» bloqueado al abrir, «atrás» abre la pausa, «Volver al entrenamiento» conserva las series. Rodrigo la probó en su teléfono el 4 de diciembre: funciona bien.
 - Volver atrás no pide cuidado: un borrador con `pausedMs` lo lee bien una versión anterior (zod ignora el campo de más).
 
 ### 1.32.0 · 3 de diciembre de 2026
