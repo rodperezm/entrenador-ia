@@ -6,7 +6,16 @@ import { bodyFat, calcIndices } from '@/domain/body';
 import { cycleInfo } from '@/domain/cycle';
 import { generateWeekByRules, weekLocks } from '@/domain/generator';
 import { planningAt } from '@/domain/clock';
-import { configHash, dayConfigHash, dayHashes, isFromPastWeek, mondayKey, nextMonday } from '@/domain/week';
+import {
+  aheadMonday,
+  canArmUpcoming,
+  configHash,
+  dayConfigHash,
+  dayHashes,
+  isFromPastWeek,
+  mondayKey,
+  nextMonday,
+} from '@/domain/week';
 import { useBody } from '@/state/body';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
@@ -26,8 +35,86 @@ export function useGenerateWeek() {
   const [generating, setGenerating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Arma con IA la semana que viene, desde el domingo en la noche (ver canArmUpcoming). Todo se calcula
+  // como si ya fuera el lunes (ciclo, deportes de esa semana, zonas). Queda guardada aparte: la semana
+  // en curso y la sesión del domingo no se tocan. Si algo falla no se guarda nada: el lunes se arma
+  // como siempre.
+  const generateUpcoming = async () => {
+    if (!profile) return;
+    if (!isOnline()) {
+      setNotice('Estás sin conexión. Cuando vuelva podrás armar tu próxima semana; si no, el lunes.');
+      return;
+    }
+    const monday = nextMonday(new Date());
+    setGenerating(true);
+    setNotice(null);
+    try {
+      const stamp = trainingStamp(profile);
+      const last = records[0];
+      const idx = last ? calcIndices(last, profile.heightCm) : null;
+      const fat = folds[0] ? bodyFat(folds[0], profile.birthDate).pct : null;
+      const ready = planningAt(monday, () => {
+        const cycleBlock = cycleInfo(sessions, profile, week.days).blockStart;
+        return {
+          meta: {
+            generatedAt: new Date().toISOString(),
+            forWeek: mondayKey(monday),
+            configHash: configHash(week, stamp),
+            dayHashes: dayHashes(week, stamp),
+            cycleBlock,
+          },
+          ...weekLocks(plan, cycleBlock, EXERCISES, week.days),
+          request: buildAiRequest(
+            week,
+            profile,
+            EXERCISES,
+            sessions,
+            { imc: idx?.imc ?? null, ice: idx?.ice ?? null, fatPct: fat, weightKg: last?.weightKg ?? null },
+            plan,
+          ),
+        };
+      });
+      const { plan: aiPlan } = await generateWeekWithAi(ready.request, week);
+      const guarded = planningAt(monday, () =>
+        guardAiPlan(aiPlan, {
+          days: week.days,
+          profile,
+          exercises: EXERCISES,
+          history: sessions,
+          lockedByDay: ready.lockedByDay,
+          rotate: ready.rotate,
+          mainCandidates: ready.request.candidates
+            .filter((c) => c.blocks.includes('main_strength'))
+            .map((c) => c.id),
+        }),
+      );
+      await saveUpcoming({ ...guarded, ...ready.meta, generator: 'llm' });
+    } catch (err) {
+      if (err instanceof AiPlanError && err.code === 'session_lost') {
+        setNotice(
+          'Tu sesión se cerró en este teléfono. Vuelve a entrar con tu correo en «Cuenta y respaldo» para armar tu semana con IA.',
+        );
+      } else if (err instanceof AiPlanError && err.code === 'weekly_limit') {
+        setNotice('Ya usaste tu semana con IA de la semana que viene. El lunes la armamos con las reglas de la app.');
+      } else {
+        const reason = err instanceof AiPlanError ? err.message : 'error inesperado';
+        console.warn(`IA no disponible para la próxima semana: ${reason}`);
+        setNotice('Esta vez la IA no respondió. Puedes intentarlo de nuevo; si no, el lunes armas tu semana.');
+      }
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const generate = async () => {
     if (!profile) return;
+    // Con la semana que viene ya armada (o el domingo desde las 21:00, fuera de la preparación), volver a
+    // armar es volver a armar la semana que viene. Si no, se armaba la semana que terminaba y se
+    // guardaba encima (incidente del 13-12-2026).
+    if (aheadMonday(plan) || (canArmUpcoming() && !cycleInfo(sessions, profile, week.days).preparation)) {
+      await generateUpcoming();
+      return;
+    }
     setGenerating(true);
     setNotice(null);
     const meta = {
@@ -196,77 +283,6 @@ export function useGenerateWeek() {
         const reason = err instanceof AiPlanError ? err.message : 'error inesperado';
         console.warn(`IA no disponible para reajustar: ${reason}`);
         setNotice('Esta vez la IA no respondió. Tus días siguen como estaban; puedes intentarlo de nuevo.');
-      }
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  // Arma con IA la semana que viene, desde el domingo en la noche (ver canArmUpcoming). Todo se calcula
-  // como si ya fuera el lunes (ciclo, deportes de esa semana, zonas). Queda guardada aparte: la semana
-  // en curso y la sesión del domingo no se tocan. Si algo falla no se guarda nada: el lunes se arma
-  // como siempre.
-  const generateUpcoming = async () => {
-    if (!profile) return;
-    if (!isOnline()) {
-      setNotice('Estás sin conexión. Cuando vuelva podrás armar tu próxima semana; si no, el lunes.');
-      return;
-    }
-    const monday = nextMonday(new Date());
-    setGenerating(true);
-    setNotice(null);
-    try {
-      const stamp = trainingStamp(profile);
-      const last = records[0];
-      const idx = last ? calcIndices(last, profile.heightCm) : null;
-      const fat = folds[0] ? bodyFat(folds[0], profile.birthDate).pct : null;
-      const ready = planningAt(monday, () => {
-        const cycleBlock = cycleInfo(sessions, profile, week.days).blockStart;
-        return {
-          meta: {
-            generatedAt: new Date().toISOString(),
-            forWeek: mondayKey(monday),
-            configHash: configHash(week, stamp),
-            dayHashes: dayHashes(week, stamp),
-            cycleBlock,
-          },
-          ...weekLocks(plan, cycleBlock, EXERCISES, week.days),
-          request: buildAiRequest(
-            week,
-            profile,
-            EXERCISES,
-            sessions,
-            { imc: idx?.imc ?? null, ice: idx?.ice ?? null, fatPct: fat, weightKg: last?.weightKg ?? null },
-            plan,
-          ),
-        };
-      });
-      const { plan: aiPlan } = await generateWeekWithAi(ready.request, week);
-      const guarded = planningAt(monday, () =>
-        guardAiPlan(aiPlan, {
-          days: week.days,
-          profile,
-          exercises: EXERCISES,
-          history: sessions,
-          lockedByDay: ready.lockedByDay,
-          rotate: ready.rotate,
-          mainCandidates: ready.request.candidates
-            .filter((c) => c.blocks.includes('main_strength'))
-            .map((c) => c.id),
-        }),
-      );
-      await saveUpcoming({ ...guarded, ...ready.meta, generator: 'llm' });
-    } catch (err) {
-      if (err instanceof AiPlanError && err.code === 'session_lost') {
-        setNotice(
-          'Tu sesión se cerró en este teléfono. Vuelve a entrar con tu correo en «Cuenta y respaldo» para armar tu semana con IA.',
-        );
-      } else if (err instanceof AiPlanError && err.code === 'weekly_limit') {
-        setNotice('Ya usaste tu semana con IA de la semana que viene. El lunes la armamos con las reglas de la app.');
-      } else {
-        const reason = err instanceof AiPlanError ? err.message : 'error inesperado';
-        console.warn(`IA no disponible para la próxima semana: ${reason}`);
-        setNotice('Esta vez la IA no respondió. Puedes intentarlo de nuevo; si no, el lunes armas tu semana.');
       }
     } finally {
       setGenerating(false);

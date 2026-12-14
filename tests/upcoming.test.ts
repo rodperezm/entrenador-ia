@@ -26,6 +26,7 @@ import {
   mondayKey,
   nextMonday,
   planDate,
+  staleDays,
   STRENGTH_DAY,
 } from '@/domain/week';
 import { buildAiRequest } from '@/features/planner/aiRequest';
@@ -188,4 +189,24 @@ test('la semana que espera se guarda y se lee con la semana; sin ella, todo sigu
   assert.deepEqual(StoredWeekPlan.parse(JSON.parse(JSON.stringify(both))), both);
   const old = stored('2026-11-30T09:00:00');
   assert.deepEqual(StoredWeekPlan.parse(old), old);
+});
+
+test('la semana armada el domingo no aparece con días cambiados (incidente del 13-12-2026)', () => {
+  // Sus huellas se calculan como si fuera el lunes: con el pádel de esa semana, el martes cambia.
+  const hashes = planningAt(MONDAY, () => dayHashes(week, 'x'));
+  const ahead = stored(SUNDAY_EVENING.toISOString(), {
+    forWeek: '2026-12-07',
+    dayHashes: hashes,
+    days: week.days.filter((d) => d.active).map((d) => ({ day: d.day, location: 'home', blocks: [] })),
+  });
+  mock.timers.enable({ apis: ['Date'], now: SUNDAY_EVENING });
+  try {
+    assert.ok(aheadMonday(ahead));
+    assert.deepEqual([...staleDays(ahead, week, 'x')], []);
+    // Un cambio de verdad en un día sí se nota.
+    const changed = { days: week.days.map((d) => (d.day === 'mon' ? { ...d, availableMinutes: d.availableMinutes + 10 } : d)) };
+    assert.deepEqual([...staleDays(ahead, changed, 'x')], ['mon']);
+  } finally {
+    mock.timers.reset();
+  }
 });

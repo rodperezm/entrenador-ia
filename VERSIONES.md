@@ -52,6 +52,27 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.34.1 · 13 de diciembre de 2026
+
+Arreglo de la 1.34.0: la semana armada el domingo aparecía con días «cambiados», y volver a armarla armaba la semana que terminaba. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 13 de diciembre.** La base de datos y la función `generate-plan` no cambian.
+
+**Qué cambia para la persona**
+
+- La semana que viene, recién armada el domingo, ya no muestra días con «Hay que rehacer este día» sin motivo.
+- «Volver a armar mi semana con IA», con la semana que viene ya armada (o el domingo desde las 21:00), vuelve a armar la semana que viene. Antes armaba la semana que terminaba y la guardaba encima.
+
+**Qué cambia por dentro**
+
+- `src/domain/week.ts`: `staleDays` compara la semana adelantada como si fuera su lunes (con `planningAt`), igual que se armó.
+- `src/features/planner/useGenerateWeek.ts`: `generate` deriva a `generateUpcoming` si la rutina es de la semana que viene, o si es domingo desde las 21:00 y no es la preparación. `generateUpcoming` quedó definida antes que `generate`.
+- Pruebas: `tests/upcoming.test.ts` (1 nueva; 236 en total).
+- La base de datos y la función de la IA no cambian.
+
+**Notas para quien siga el trabajo**
+
+- Qué pasó el 13-12-2026: Rodrigo armó su Semana 3 a las 21:12 (con la 1.33.0 quedó esperando en `upcoming`). Con la 1.34.0 se vio de inmediato, pero las huellas de los días (`dayHashes`, que dependen de los deportes y zonas de cada semana) se habían calculado como lunes y se comparaban con la fecha del domingo: días marcados como cambiados. Al volver a armar (21:39), `generate` usó la fecha del domingo y guardó una Semana 2 encima de la 3. Su cupo no tiene límite, así que la Semana 3 se vuelve a armar con la app arreglada.
+- Cualquier cálculo nuevo que dependa de la fecha y se haga sobre la rutina vigente debe usar `planDate(plan)` o `planningAt(aheadMonday(plan))`: el domingo en la noche la rutina puede ser de la semana que viene.
+
 ### 1.34.0 · 13 de diciembre de 2026
 
 La semana armada el domingo en la noche pasa a verse de inmediato: la anterior ya no aparece. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 13 de diciembre.** La base de datos y la función `generate-plan` no cambian.

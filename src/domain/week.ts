@@ -1,4 +1,4 @@
-import { clockDate } from './clock';
+import { clockDate, planningAt } from './clock';
 import type { MuscleGroupId } from './catalog';
 import type { DayConfig, DayOfWeek, LocalProfile, WeekConfig } from './schema';
 import { DayConfig as DayConfigSchema } from './schema';
@@ -404,11 +404,21 @@ export const dayHashes = (week: WeekConfig, profileUpdatedAt: string) =>
 
 // Días cuya rutina ya no corresponde a su configuración (o que aún no tienen rutina).
 // Los planes antiguos sin huella por día se comparan con la huella de toda la semana.
+// La semana armada el domingo para la que viene se compara como si ya fuera su lunes, igual que se
+// armó: con la fecha del domingo, sus huellas no coinciden (los deportes y las zonas son de otra semana).
 export function staleDays(
-  plan: { configHash: string; dayHashes?: Partial<Record<DayOfWeek, string>>; days: { day: DayOfWeek }[] },
+  plan: {
+    configHash: string;
+    dayHashes?: Partial<Record<DayOfWeek, string>>;
+    days: { day: DayOfWeek }[];
+    generatedAt?: string;
+    forWeek?: string;
+  },
   week: WeekConfig,
   profileUpdatedAt: string,
 ): Set<DayOfWeek> {
+  const ahead = plan.generatedAt ? aheadMonday({ generatedAt: plan.generatedAt, forWeek: plan.forWeek }) : null;
+  if (ahead) return planningAt(ahead, () => staleDays(plan, week, profileUpdatedAt));
   const active = week.days.filter((d) => d.active);
   if (!plan.dayHashes) {
     return new Set(plan.configHash === configHash(week, profileUpdatedAt) ? [] : active.map((d) => d.day));
