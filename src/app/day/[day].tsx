@@ -8,6 +8,7 @@ import { Chip } from '@/components/Chip';
 import { Button, Stepper } from '@/components/ui';
 import { EXERCISES, EXERCISES_BY_ID } from '@/data/exercises.seed';
 import { averageMet, kcalRangeLabel, latestWeight } from '@/domain/calories';
+import { planningAt } from '@/domain/clock';
 import { cycleInfo } from '@/domain/cycle';
 import { generateDayByRules, strengthGroups, strongPainIds } from '@/domain/generator';
 import { dayIntensity, strengthInfo, weekFocus } from '@/domain/strength';
@@ -40,10 +41,12 @@ import {
   dayTypeParts,
   effectiveDay,
   isMobilityDay,
+  aheadMonday,
   dayDate,
   fmtDayDate,
   isFromPastWeek,
   isToday,
+  planDate,
   dayChoiceLabel,
   dayChoiceOf,
   dayIncludedNote,
@@ -83,6 +86,9 @@ export default function DayScreen() {
 // `armar`: se llega desde «Armar la rutina de hoy» y la rutina se arma sola al entrar.
 function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
   const { week, plan, updateDay, savePlan } = usePlan();
+  // Fecha con que se ve y se rehace el día: el lunes que viene si esa semana ya está armada (domingo en
+  // la noche); si no, hoy.
+  const shown = planDate(plan);
   const { sessions } = useHistory();
   const { profile } = useProfile();
   const { records } = useBody();
@@ -98,7 +104,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
 
   const hasConditions = (profile?.conditions.length ?? 0) > 0;
   // En la semana de preparación la arma la app con sus reglas: el botón no promete IA.
-  const preparing = !!profile && cycleInfo(sessions, profile, week.days).preparation;
+  const preparing = !!profile && cycleInfo(sessions, profile, week.days, shown).preparation;
   // Lo que se trabaja en Fuerza (y Lesión) este día: base de lo que prepara y estira cada ejercicio de apoyo.
   const slotsOf = (type: string) =>
     (plan?.days.find((p) => p.day === day)?.blocks.find((x) => x.type === type)?.slots ?? []).flatMap(
@@ -106,7 +112,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
     );
   const dayMain = slotsOf('main_strength');
   const dayWorked = [...dayMain, ...slotsOf('prehab')];
-  const today = isToday(day);
+  const today = !aheadMonday(plan) && isToday(day);
   const dayPlan = plan?.days.find((p) => p.day === day);
   // Zonas de Fuerza: se proponen las que trabajan los ejercicios que armó la app o la IA. Si la persona
   // elige otras, este día se arma con ellas solo esta vez y no cuenta para su progresión.
@@ -159,7 +165,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
   // Otro deporte cambia también los días vecinos: las reglas los rehacen al tiro (ver withNeighborsRebuilt).
   const rebuildNeighbors = async (nextWeek: { days: DayConfig[] }, base: StoredWeekPlan) => {
     if (!profile) return;
-    const next = withNeighborsRebuilt({ base, day, week, nextWeek, profile, sessions, now: new Date() });
+    const next = withNeighborsRebuilt({ base, day, week, nextWeek, profile, sessions, now: shown });
     if (next) await savePlan(next);
   };
 
@@ -181,24 +187,15 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
     const isActive = (d: DayOfWeek) => nextWeek.days.some((w) => w.day === d && w.active);
     // Incluye la rutina actual del día para que la nueva prefiera ejercicios distintos.
     const others = (plan?.days ?? []).filter((p) => isActive(p.day));
-    const cycleBlock = cycleInfo(sessions, profile, week.days).blockStart;
+    const cycleBlock = cycleInfo(sessions, profile, week.days, shown).blockStart;
     // Se conservan los ejercicios de Fuerza que había armado la app o la IA (al volver de unas zonas
     // elegidas, vuelven esos mismos).
     const locked =
       !chosen && plan?.cycleBlock === cycleBlock && dayPlan?.location === next.location
         ? proposedMain.map((s) => s.exerciseId)
         : [];
-    const generated = generateDayByRules(
-      next,
-      others,
-      profile,
-      EXERCISES,
-      sessions,
-      new Date().getTime(),
-      locked,
-      nextWeek.days,
-      false,
-      chosen,
+    const generated = planningAt(shown, () =>
+      generateDayByRules(next, others, profile, EXERCISES, sessions, shown.getTime(), locked, nextWeek.days, false, chosen),
     );
     // Con zonas elegidas se guarda lo que proponía la app o la IA, para volver a ello y no perder las anclas.
     const newDay = chosen ? { ...generated, proposedGroups: proposed, proposedMain } : generated;
@@ -248,7 +245,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
       <Stack.Screen options={{ title: DAY_LONG[day], headerLeft: guard.headerLeft }} />
       <Text style={[styles.date, today && { color: colors.accent }]}>
         {today ? 'Hoy · ' : ''}
-        {DAY_LONG[day]} {fmtDayDate(dayDate(day))}
+        {DAY_LONG[day]} {fmtDayDate(dayDate(day, shown))}
       </Text>
       {(() => {
         const sport = activeSport(cfg);
@@ -335,7 +332,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
                 profile,
                 exercises: EXERCISES,
                 intensity: cfg.blocks.main.enabled
-                  ? cycleInfo(sessions, profile, week.days).preparation
+                  ? cycleInfo(sessions, profile, week.days, shown).preparation
                     ? 'light'
                     : dayIntensity(week.days, day, profile.level)
                   : null,

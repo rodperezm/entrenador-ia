@@ -12,7 +12,7 @@ import { AiProgress } from '@/features/planner/AiProgress';
 import { CalendarReminder } from '@/features/planner/CalendarReminder';
 import { WhyWeek } from '@/features/planner/WhyCards';
 import { weekFocus } from '@/domain/strength';
-import { DAY_LONG, dayDate, DAYS, isFromPastWeek, isToday, staleDays } from '@/domain/week';
+import { aheadMonday, DAY_LONG, dayDate, DAYS, isFromPastWeek, isToday, planDate, staleDays } from '@/domain/week';
 import { activeSport, sportLabel } from '@/domain/sports';
 import { countExercises, dayTypeLabel } from '@/features/planner/describe';
 import { useAiQuota } from '@/features/planner/useAiQuota';
@@ -37,7 +37,10 @@ export default function WeekScreen() {
   const staleSet = plan ? staleDays(plan, week, trainingStamp(profile)) : new Set<string>();
   const stale = staleSet.size > 0;
   const activeDays = week.days.filter((d) => d.active).length;
-  const cycle = cycleInfo(sessions, profile, week.days);
+  // Con la semana que viene ya armada (domingo en la noche) se ven sus días y su ciclo.
+  const ahead = !!aheadMonday(plan);
+  const shown = planDate(plan);
+  const cycle = cycleInfo(sessions, profile, week.days, shown);
   const preparing = cycle.preparation;
   const hasCurrentPlan = !!plan?.days.length && !(activeDays > 0 && isFromPastWeek(plan));
   const hasConditions = profile.conditions.length > 0;
@@ -83,8 +86,8 @@ export default function WeekScreen() {
 
       {week.days.map((d) => {
         const dayPlan = plan?.days.find((p) => p.day === d.day);
-        const date = dayDate(d.day);
-        const today = isToday(d.day);
+        const date = dayDate(d.day, shown);
+        const today = !ahead && isToday(d.day);
         const meta = [
           `${d.availableMinutes} min`,
           dayPlan ? `${countExercises(dayPlan)} ejercicios` : null,

@@ -16,18 +16,21 @@ import { activeSport, newSport, withSport } from '@/domain/sports';
 import { weekFocus } from '@/domain/strength';
 import { keepUpcoming, promoteUpcoming, upcomingFor, withUpcoming } from '@/domain/upcoming';
 import {
+  aheadMonday,
   applyDayChoice,
   canArmUpcoming,
+  dayDate,
   dayHashes,
   defaultWeekConfig,
   isFromPastWeek,
   mondayKey,
   nextMonday,
+  planDate,
   STRENGTH_DAY,
 } from '@/domain/week';
 import { buildAiRequest } from '@/features/planner/aiRequest';
 
-// La semana siguiente se arma desde el domingo a las 21:00 y espera guardada aparte hasta el lunes.
+// La semana siguiente se arma desde el domingo a las 21:00 y pasa a ser la vigente apenas está lista.
 // Todo su cálculo debe salir igual que si se armara el lunes.
 
 const SUNDAY_EVENING = new Date('2026-12-06T21:30:00'); // domingo
@@ -141,23 +144,29 @@ test('la semana nueva rota: la del domingo cuenta como de la semana pasada', () 
   assert.ok(Math.abs(clockNow() - Date.now()) < 1000);
 });
 
-test('la semana siguiente espera aparte y pasa a ser la vigente el lunes', () => {
+test('la semana siguiente pasa a ser la vigente apenas está lista, y se muestra con las fechas de su semana', () => {
   const current = stored('2026-11-30T09:00:00');
-  const both = withUpcoming(current, upcoming);
-  assert.equal(both.summary, 'actual');
+  const both = withUpcoming(current, upcoming); // como la guardaba la 1.33.0
   assert.equal(upcomingFor(both, MONDAY), upcoming);
-  // El domingo nada cambia: la semana en curso sigue siendo la vigente.
-  assert.equal(promoteUpcoming(both, SUNDAY_EVENING), both);
-  assert.equal(isFromPastWeek(both, SUNDAY_EVENING), false);
-  // El lunes la nueva pasa a ser la vigente, con el registro de días planificados.
-  const monday = promoteUpcoming(both, new Date('2026-12-07T00:00:30'))!;
-  assert.equal(monday.summary, 'siguiente');
-  assert.equal(monday.upcoming, undefined);
-  assert.deepEqual(monday.plannedByWeek, { '2026-11-30': 4 });
-  assert.equal(isFromPastWeek(monday, new Date('2026-12-09T10:00:00')), false);
-  assert.equal(isFromPastWeek(monday, new Date('2026-12-14T10:00:00')), true);
-  // Si el teléfono no se abrió hasta el martes, igual pasa.
-  assert.equal(promoteUpcoming(both, new Date('2026-12-08T08:00:00'))!.summary, 'siguiente');
+  // Ya el domingo la nueva pasa a ser la vigente, con el registro de días planificados.
+  const sunday = promoteUpcoming(both, SUNDAY_EVENING)!;
+  assert.equal(sunday.summary, 'siguiente');
+  assert.equal(sunday.upcoming, undefined);
+  assert.deepEqual(sunday.plannedByWeek, { '2026-11-30': 4 });
+  assert.equal(upcomingFor(sunday, MONDAY), sunday);
+  assert.equal(upcomingFor(current, MONDAY), null);
+  // No es de una semana pasada: no pide armar otra.
+  assert.equal(isFromPastWeek(sunday, SUNDAY_EVENING), false);
+  assert.equal(isFromPastWeek(sunday, new Date('2026-12-09T10:00:00')), false);
+  assert.equal(isFromPastWeek(sunday, new Date('2026-12-14T10:00:00')), true);
+  // El domingo se muestra con los días de la semana que viene; el lunes, con los de hoy.
+  assert.equal(aheadMonday(sunday, SUNDAY_EVENING)?.getTime(), MONDAY.getTime());
+  assert.equal(dayDate('sun', planDate(sunday, SUNDAY_EVENING)).getDate(), 13);
+  assert.equal(aheadMonday(sunday, new Date('2026-12-07T08:00:00')), null);
+  assert.equal(planDate(current, SUNDAY_EVENING), SUNDAY_EVENING);
+  assert.equal(aheadMonday(null, SUNDAY_EVENING), null);
+  // Sin semana que espera, nada cambia.
+  assert.equal(promoteUpcoming(current, SUNDAY_EVENING), current);
 });
 
 test('sin semana guardada, la nueva espera junto a una vacía de otra semana', () => {

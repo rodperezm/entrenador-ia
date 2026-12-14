@@ -47,9 +47,23 @@ export const canArmUpcoming = (now = new Date()) => now.getDay() === 0 && now.ge
 type PlanWhen = { generatedAt: string; forWeek?: string };
 export const planWeekKey = (plan: PlanWhen) => plan.forWeek ?? mondayKey(new Date(plan.generatedAt));
 
-// La rutina es de otra semana: falta ajustarla con lo que quedó registrado.
+// La rutina es de una semana que ya pasó: falta ajustarla con lo que quedó registrado. La armada el
+// domingo para la semana que viene no cuenta como pasada (desde la 1.34.0).
 export const isFromPastWeek = (plan: PlanWhen | string, today = clockDate()) =>
-  planWeekKey(typeof plan === 'string' ? { generatedAt: plan } : plan) !== mondayKey(today);
+  planWeekKey(typeof plan === 'string' ? { generatedAt: plan } : plan) < mondayKey(today);
+
+// Si la rutina es de una semana que todavía no empieza (la armada el domingo en la noche), su lunes.
+// Esa semana ya es la que se muestra: la anterior terminó (desde la 1.34.0).
+export function aheadMonday(plan: PlanWhen | null | undefined, today = clockDate()): Date | null {
+  if (!plan) return null;
+  const key = planWeekKey(plan);
+  if (key <= mondayKey(today)) return null;
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// Con qué fecha se muestran los días de la rutina: su lunes si su semana aún no empieza; si no, hoy.
+export const planDate = (plan: PlanWhen | null | undefined, today = clockDate()) => aheadMonday(plan, today) ?? today;
 
 // dd-mm-aaaa
 export const fmtDayDate = (d: Date) =>

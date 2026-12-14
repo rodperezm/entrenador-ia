@@ -52,6 +52,34 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.34.0 · 13 de diciembre de 2026
+
+La semana armada el domingo en la noche pasa a verse de inmediato: la anterior ya no aparece. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 13 de diciembre.** La base de datos y la función `generate-plan` no cambian.
+
+**Qué cambia para la persona**
+
+- Apenas la IA termina de armar tu semana el domingo en la noche, Hoy y Semana muestran la semana nueva, con sus fechas (del lunes al domingo que vienen). Antes seguía viéndose la semana que terminaba hasta el lunes.
+- En Hoy, la tarjeta dice **«Mañana, lunes»** con lo que toca ese día, y arriba aparece el ciclo y la semana nuevos.
+- El recuadro «Tu Semana N está lista» ahora dice «Ya la ves en Hoy y en Semana».
+- La sesión del domingo que quedara sin hacer ya no se ofrece: antes de armar, la app recuerda registrarla (eso no cambia).
+
+**Qué cambia por dentro**
+
+- `src/domain/week.ts`: `isFromPastWeek` solo cuenta como pasada una semana anterior (antes, cualquier semana distinta de la actual); nuevas `aheadMonday` (el lunes de una rutina cuya semana aún no empieza) y `planDate` (con qué fecha se muestran sus días).
+- `src/domain/upcoming.ts`: `promoteUpcoming` pasa a vigente la semana que espera sin esperar al lunes; `upcomingFor` también reconoce la semana que ya pasó a vigente.
+- `src/state/plan.tsx`: `saveUpcoming` guarda la semana nueva como vigente; `savePlan` anota los días planificados en la semana de la rutina si es la que viene.
+- Pantallas: Hoy (`src/app/(tabs)/index.tsx`, ciclo y «Mañana, lunes»), Semana (`src/app/(tabs)/week.tsx`), la franja de días (`src/features/planner/WeekStrip.tsx`), la ficha del día (`src/app/day/[day].tsx`, fecha, ciclo y rehacer un día «como si fuera el lunes» con `planningAt`) y `src/features/planner/UpcomingWeekCard.tsx` (texto).
+- Pruebas: `tests/upcoming.test.ts` (la prueba de la semana que espera se reescribió para el comportamiento nuevo; 235 en total).
+- La base de datos y la función de la IA no cambian.
+
+**Notas para quien siga el trabajo**
+
+- Pedido de Rodrigo el 13-12-2026, al armar su tercera semana: «cuando se abre la ventana de nueva semana, ya no se debe mostrar la anterior». Decidió mostrar solo la nueva, también si quedaba una sesión del domingo sin hacer, porque la app ya la recuerda antes de armar.
+- Una semana guardada en `upcoming` por la 1.33.0 o anterior (u otro teléfono con esa versión) se pasa a vigente al cargarla o al importarla de la nube.
+- Una versión anterior que reciba de la nube una semana adelantada la ve como «de otra semana» hasta el lunes (pide armar). Como la app web se actualiza sola, dura poco.
+- Probado en la app local (sin nube) el domingo a las 21:30, con una semana siguiente simulada: Hoy, la franja, Semana y la ficha del día muestran del 14 al 20 de diciembre. La IA real no se probó (no hay nube en local).
+- Volver atrás: la 1.33.0 vería la semana adelantada como «de otra semana» hasta el lunes. Ningún dato se pierde.
+
 ### 1.33.0 · 4 de diciembre de 2026
 
 Terminar un entrenamiento ya no se puede hacer por accidente: primero se pausa y desde la pausa se elige seguir o terminar. Nace del entrenamiento del 4 de diciembre, que se cortó dos veces y hubo que hacer en tres partes. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 4 de diciembre.** La base de datos y la función `generate-plan` no cambian.

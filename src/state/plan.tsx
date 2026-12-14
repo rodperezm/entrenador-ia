@@ -14,6 +14,7 @@ import { plannedThisWeek, setPlannedHistory, weekKey } from '@/domain/cycle';
 import { withEvenAlternating } from '@/domain/sides';
 import { backupBeforeOverwrite, loadSafely, parseWhole } from '@/lib/safeStore';
 import {
+  aheadMonday,
   applyDayChoice,
   type DayChoice,
   dayChoiceOf,
@@ -131,7 +132,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       if (!weekRes.safe) unsafe.current.add(WEEK_KEY);
       if (!planRes.safe) unsafe.current.add(PLAN_KEY);
       const w = weekRes.value;
-      // La semana armada el domingo pasa a ser la vigente cuando llega su lunes.
+      // Una semana armada el domingo que quedó esperando (versión 1.33.0 o anterior) pasa a ser la vigente.
       const p = promoteUpcoming(planRes.value);
       if (p && p !== planRes.value) {
         void write(PLAN_KEY, p).catch(() => {});
@@ -150,7 +151,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     });
   }, [mergePlanned, saveWeek, stamp, write]);
 
-  // Con la app abierta al pasar la medianoche del domingo, o al volver a ella el lunes.
+  // Lo mismo si llega desde otro teléfono con una versión anterior, o al volver a la app.
   useEffect(() => {
     const check = () => {
       const current = planRef.current;
@@ -214,7 +215,9 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const savePlan = useCallback(
     async (raw: StoredWeekPlan) => {
       // Deja anotado cuántos días de Fuerza tiene esta semana, para juzgarla después con eso.
-      plannedRef.current = { ...plannedRef.current, [weekKey()]: plannedThisWeek(weekRef.current.days) };
+      // La semana armada el domingo para la que viene se anota en su propia semana.
+      const key = aheadMonday(raw) && raw.forWeek ? raw.forWeek : weekKey();
+      plannedRef.current = { ...plannedRef.current, [key]: plannedThisWeek(weekRef.current.days) };
       setPlannedHistory(plannedRef.current);
       AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(plannedRef.current)).catch(() => {});
       // La semana siguiente que espera (armada el domingo) no se pierde al cambiar la vigente.
@@ -233,7 +236,11 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       plannedRef.current = { ...plannedRef.current, [raw.forWeek]: plannedThisWeek(weekRef.current.days) };
       setPlannedHistory(plannedRef.current);
       AsyncStorage.setItem(PLANNED_KEY, JSON.stringify(plannedRef.current)).catch(() => {});
-      const p = { ...withUpcoming(planRef.current, withEvenAlternating(raw)), plannedByWeek: plannedRef.current };
+      // Pasa a ser la vigente de inmediato: la semana anterior ya terminó (desde la 1.34.0).
+      const p = promoteUpcoming({
+        ...withUpcoming(planRef.current, withEvenAlternating(raw)),
+        plannedByWeek: plannedRef.current,
+      })!;
       await write(PLAN_KEY, p);
       planRef.current = p;
       setPlan(p);

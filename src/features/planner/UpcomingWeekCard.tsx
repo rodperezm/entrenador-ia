@@ -15,8 +15,8 @@ import { AiProgress } from './AiProgress';
 import { countExercises } from './describe';
 import { WeekSports } from './WeekSports';
 
-// El domingo desde las 21:00 (ver canArmUpcoming): se arma la semana que viene. La de hoy sigue igual
-// en «Hoy» y en «Semana»; la nueva espera guardada hasta el lunes.
+// El domingo desde las 21:00 (ver canArmUpcoming): se arma la semana que viene. Apenas está lista pasa
+// a ser la que se ve en «Hoy» y en «Semana» (desde la 1.34.0).
 export function UpcomingWeekCard({
   generating,
   onGenerate,
@@ -45,7 +45,7 @@ export function UpcomingWeekCard({
           <Text style={styles.title}>Tu Semana {cycle.week} está lista</Text>
         </View>
         <Text style={styles.detail}>
-          {`Empieza el ${starts}.${ready.generator === 'llm' ? ' La armó la IA con lo que registraste.' : ''} Desde el lunes la ves en Hoy y en Semana.`}
+          {`Empieza el ${starts}.${ready.generator === 'llm' ? ' La armó la IA con lo que registraste.' : ''} Ya la ves en Hoy y en Semana.`}
         </Text>
         {ready.days.map((d) => (
           <Text key={d.day} style={styles.item}>

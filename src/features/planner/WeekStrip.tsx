@@ -1,14 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { dayDate, DAYS, isToday } from '@/domain/week';
+import { aheadMonday, dayDate, DAYS, isToday, planDate } from '@/domain/week';
 import { useHistory } from '@/state/history';
 import { usePlan } from '@/state/plan';
 import { colors, radius, spacing } from '@/theme';
 
-// La semana de un vistazo: cada día se abre con un toque.
+// La semana de un vistazo: cada día se abre con un toque. Si ya está armada la semana que viene
+// (domingo en la noche), se ven sus días.
 export function WeekStrip() {
-  const { week } = usePlan();
+  const { week, plan } = usePlan();
+  const ahead = !!aheadMonday(plan);
+  const shown = planDate(plan);
   const { sessions } = useHistory();
   const trainedOn = new Set(sessions.map((s) => new Date(s.finishedAt).toDateString()));
 
@@ -22,9 +25,9 @@ export function WeekStrip() {
       </View>
       <View style={styles.days}>
         {DAYS.map((d) => {
-          const date = dayDate(d.id);
+          const date = dayDate(d.id, shown);
           const active = week.days.find((w) => w.day === d.id)?.active;
-          const today = isToday(d.id);
+          const today = !ahead && isToday(d.id);
           return (
             <Link key={d.id} href={{ pathname: '/day/[day]', params: { day: d.id } }} asChild>
               <Pressable accessibilityRole="link" style={StyleSheet.flatten([styles.day, today && styles.today])} accessibilityLabel={d.long}>

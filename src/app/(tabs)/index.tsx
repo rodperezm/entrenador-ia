@@ -13,7 +13,7 @@ import { finisherOffer } from '@/domain/finisher';
 import { strongPainIds } from '@/domain/generator';
 import { dayMinutes } from '@/domain/timeBudget';
 import { weekFocus } from '@/domain/strength';
-import { canArmUpcoming, DAY_LONG, isFromPastWeek, isToday, staleDays } from '@/domain/week';
+import { aheadMonday, canArmUpcoming, DAY_LONG, isFromPastWeek, isToday, planDate, staleDays } from '@/domain/week';
 import { countExercises, describeDayConfig } from '@/features/planner/describe';
 import { KettlebellAdviceCard } from '@/features/planner/KettlebellAdviceCard';
 import { useGenerateWeek } from '@/features/planner/useGenerateWeek';
@@ -79,7 +79,8 @@ export default function TodayScreen() {
 
   const stale = !!plan && staleDays(plan, week, trainingStamp(profile)).size > 0;
   const activeDays = week.days.filter((d) => d.active).length;
-  const cycle = cycleInfo(sessions, profile, week.days);
+  // Con la semana que viene ya armada (domingo en la noche), el ciclo es el de esa semana.
+  const cycle = cycleInfo(sessions, profile, week.days, planDate(plan));
   const pendingWeek = !!plan && activeDays > 0 && isFromPastWeek(plan);
   const newBlock = cycle.block > 1 && !pendingWeek && seenBlock !== null && seenBlock !== cycle.blockStart;
   const dismissNewBlock = () => {
@@ -187,18 +188,20 @@ export default function TodayScreen() {
   );
 }
 
-// Lo que toca hoy, para entrar a entrenar con un solo toque.
+// Lo que toca hoy, para entrar a entrenar con un solo toque. Si la semana que viene ya está armada
+// (domingo en la noche), lo que toca mañana lunes: la semana anterior terminó.
 function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate: () => void }) {
   const { profile } = useProfile();
   const { week, plan } = usePlan();
   const { sessions } = useHistory();
-  const cfg = week.days.find((d) => isToday(d.day));
+  const ahead = aheadMonday(plan);
+  const cfg = week.days.find((d) => (ahead ? d.day === 'mon' : isToday(d.day)));
   if (!profile || !cfg) return null;
 
   const dayPlan = plan?.days.find((p) => p.day === cfg.day);
   const stale = !!plan && staleDays(plan, week, trainingStamp(profile)).has(cfg.day);
-  const trained = sessions.some((s) => new Date(s.finishedAt).toDateString() === new Date().toDateString());
-  const cycle = cycleInfo(sessions, profile, week.days);
+  const trained = !ahead && sessions.some((s) => new Date(s.finishedAt).toDateString() === new Date().toDateString());
+  const cycle = cycleInfo(sessions, profile, week.days, ahead ?? undefined);
   const preparing = cycle.preparation;
   const pendingWeek = !!plan && week.days.some((d) => d.active) && isFromPastWeek(plan);
   const painful = strongPainIds(sessions);
@@ -208,7 +211,7 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
     .map((s) => EXERCISES_BY_ID.get(s.exerciseId)?.name.es ?? s.exerciseId);
   const openDay = () => router.push({ pathname: '/day/[day]', params: { day: cfg.day } });
 
-  let title = `Hoy, ${DAY_LONG[cfg.day].toLowerCase()}`;
+  let title = `${ahead ? 'Mañana' : 'Hoy'}, ${DAY_LONG[cfg.day].toLowerCase()}`;
   let detail = describeDayConfig(cfg, profile.conditions.length > 0, weekFocus(week.days)[cfg.day]?.focus);
   let action: { label: string; onPress: () => void; ghost?: boolean } | null = null;
   let tooLong = false;
