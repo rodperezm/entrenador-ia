@@ -2,11 +2,13 @@
 # la base del ambiente de pruebas (kettai-pruebas) para que siga despierta. La clave es la pública
 # de ese proyecto: no da acceso a nada que no sea público.
 # Las tareas programadas de GitHub solo corren desde la rama principal.
+#
+# APAGADA el 14-12-2026: Supabase pausó la base igual (alrededor del 11-12), así que la consulta
+# diaria no bastaba y desde entonces solo fallaba. Decisión de Rodrigo: dejar la base pausada y
+# reactivarla cuando haga falta probar algo con la nube. Queda solo el botón para correrla a mano.
 name: Mantener despierta la base de pruebas
 
 on:
-  schedule:
-    - cron: '20 9 * * *' # todos los días, 09:20 UTC
   workflow_dispatch:
 
 jobs:
