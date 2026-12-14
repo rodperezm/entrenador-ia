@@ -48,7 +48,7 @@ export default function WeekScreen() {
   // Sin semana armada sigue activo, porque ahí la app la arma con sus reglas.
   const aiNote = preparing ? null : quotaNote(quota);
   const aiSpent = !preparing && !!quota && quotaLeft(quota) === 0 && hasCurrentPlan;
-  const zones = weekFocus(week.days);
+  const zones = weekFocus(week.days, shown);
   const trainedOn = new Set(sessions.map((s) => new Date(s.finishedAt).toDateString()));
 
   return (
@@ -114,7 +114,7 @@ export default function WeekScreen() {
                   </Text>
                 )}
                 {(() => {
-                  const sport = activeSport(d);
+                  const sport = activeSport(d, shown);
                   return sport ? <Text style={styles.meta}>Además: {sportLabel(sport)}</Text> : null;
                 })()}
               </View>

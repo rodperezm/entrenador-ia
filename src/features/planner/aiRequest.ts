@@ -196,7 +196,9 @@ export function buildAiRequest(
     week: week.days
       .map((d) => effectiveDay(d, profile.conditions.length > 0))
       .filter((d) => d.active && !isMobilityDay(d))
-      .map(({ active: _active, ...d }) => ({
+      // El deporte guardado no se manda tal cual: puede ser de otra semana (los puntuales quedan guardados).
+      // Lo que vale para esta semana va en "sportGuide", "focus" e "intensity" (incidente del 13-12-2026).
+      .map(({ active: _active, sport: _sport, ...d }) => ({
         ...d,
         // La cantidad de ejercicios de cada parte la calcula la app con los minutos (salvo que la persona la fije).
         blocks: Object.fromEntries(

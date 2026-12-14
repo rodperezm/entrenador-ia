@@ -210,3 +210,16 @@ test('la semana armada el domingo no aparece con días cambiados (incidente del 
     mock.timers.reset();
   }
 });
+
+test('a la IA no llega un deporte de otra semana (incidente del 13-12-2026)', () => {
+  type Day = { day: string; sport?: unknown; sportGuide?: string };
+  const daysAt = (at: Date) =>
+    planningAt(at, () => buildAiRequest(week, profile, EXERCISES, history, null).week as unknown as Day[]);
+  // La semana del pádel: va como guía, nunca el deporte guardado tal cual.
+  const padelWeek = daysAt(MONDAY);
+  assert.ok(padelWeek.some((d) => d.sportGuide));
+  assert.ok(padelWeek.every((d) => !('sport' in d)));
+  // La semana siguiente: el pádel puntual ya no está, ni como guía.
+  const after = daysAt(new Date('2026-12-14T00:00:00'));
+  assert.ok(after.every((d) => !('sport' in d) && !d.sportGuide));
+});

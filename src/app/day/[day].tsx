@@ -176,7 +176,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
     // (vuelve a las de siempre, que solo inclinan levemente las reglas). Un deporte de otra semana se borra.
     const grouped = dayPlan ? withGroups(draftCfg, DEFAULT_MAIN_GROUPS) : draftCfg;
     const { sport: _expired, ...withoutSport } = grouped;
-    const next = grouped.sport && !activeSport(grouped) ? withoutSport : grouped;
+    const next = grouped.sport && !activeSport(grouped, shown) ? withoutSport : grouped;
     updateDay(day, () => next);
     setDraft(null);
     const nextWeek = { days: week.days.map((d) => (d.day === day ? next : d)) };
@@ -248,7 +248,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
         {DAY_LONG[day]} {fmtDayDate(dayDate(day, shown))}
       </Text>
       {(() => {
-        const sport = activeSport(cfg);
+        const sport = activeSport(cfg, shown);
         return sport ? <Text style={styles.sportNote}>Además: {sportLabel(sport)}</Text> : null;
       })()}
 
@@ -334,13 +334,13 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
                 intensity: cfg.blocks.main.enabled
                   ? cycleInfo(sessions, profile, week.days, shown).preparation
                     ? 'light'
-                    : dayIntensity(week.days, day, profile.level)
+                    : dayIntensity(week.days, day, profile.level, shown)
                   : null,
-                focus: weekFocus(week.days)[day]?.focus,
+                focus: weekFocus(week.days, shown)[day]?.focus,
                 weekDays: week.days,
                 weekMixed: week.days
                   .filter((d) => d.active && d.blocks.main.enabled && !d.gentleStrength)
-                  .some((d) => dayIntensity(week.days, d.day, profile.level) !== 'intense'),
+                  .some((d) => dayIntensity(week.days, d.day, profile.level, shown) !== 'intense'),
               })}
             />
           )}
@@ -407,6 +407,7 @@ function DayBody({ day, armar }: { day: DayOfWeek; armar: boolean }) {
           estimate={estimate}
           strengthFull={strengthFull}
           chosen={!!chosenOf(editing)}
+          shown={shown}
           onEdit={edit}
           setBlock={setBlock}
           onConfirm={() => rebuild(editing)}
@@ -497,12 +498,15 @@ function AdjustPanel({
   estimate,
   strengthFull,
   chosen,
+  shown,
   onEdit,
   setBlock,
   onConfirm,
   onCancel,
 }: {
   cfg: DayConfig;
+  /** Semana del día: el lunes que viene si esa semana ya está armada (domingo en la noche). */
+  shown: Date;
   strengthFull: boolean;
   /** true: la persona cambió las zonas que propone la app. */
   chosen: boolean;
@@ -563,7 +567,8 @@ function AdjustPanel({
       {parts.length > 0 && <Text style={styles.muted}>{dayIncludedNote(parts)}</Text>}
 
       <SportSection
-        sport={activeSport(cfg)}
+        sport={activeSport(cfg, shown)}
+        now={shown}
         hasStrength={cfg.active && cfg.blocks.main.enabled}
         onChange={(sport) =>
           onEdit((d) => {

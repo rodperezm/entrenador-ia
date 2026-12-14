@@ -52,6 +52,27 @@ Plan de ambientes: la dirección de GitHub pasará a ser pruebas, con su propia 
 
 ## Historial
 
+### 1.34.2 · 13 de diciembre de 2026
+
+La IA ya no recibe deportes de semanas anteriores, y la semana armada el domingo muestra bien sus etiquetas. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 13 de diciembre.** La base de datos y la función `generate-plan` no cambian.
+
+**Qué cambia para la persona**
+
+- Un deporte marcado «solo esta semana» ya no llega a la IA en las semanas siguientes. Antes la IA lo veía y armaba como si jugaras ese día.
+- El domingo en la noche, con la semana que viene ya armada, las etiquetas de cada día («Tren superior», «Además: pádel») y el deporte que se marca en un día corresponden a la semana que viene, no a la que termina.
+
+**Qué cambia por dentro**
+
+- `src/features/planner/aiRequest.ts`: el día se manda sin `sport`. Lo que vale para la semana va en `sportGuide`, `focus` e `intensity`, que ya se calculaban con la fecha correcta. La función `generate-plan` no usaba `sport` (solo `sportGuide`); `prompt.ts` no cambia.
+- Pantallas: Hoy (`weekFocus` con `aheadMonday`), Semana (`weekFocus` y `activeSport` con `planDate`), la ficha del día (`activeSport`, `weekFocus`, `dayIntensity` y el editor de deportes con `shown`).
+- Pruebas: `tests/upcoming.test.ts` (1 nueva; 237 en total).
+
+**Notas para quien siga el trabajo**
+
+- Qué pasó el 13-12-2026: la Semana 3 de Rodrigo salió con un resumen que decía «el pádel del lunes y del miércoles se respeta», aunque esa semana no marcó pádel. Su configuración guardaba dos pádel puntuales viejos (lunes 30-11 y miércoles 7-12) y el pedido a la IA los incluía tal cual (`...d`). Además, Semana mostraba el jueves como «Tren superior» (calculado con la fecha del domingo, cuando sí había pádel el miércoles), aunque sus ejercicios eran de piernas y cadera.
+- Este error de la IA venía de antes (desde que existen los deportes); el de las etiquetas, de la 1.34.0.
+- Pendiente de decidir: borrar de la configuración los deportes puntuales que ya pasaron.
+
 ### 1.34.1 · 13 de diciembre de 2026
 
 Arreglo de la 1.34.0: la semana armada el domingo aparecía con días «cambiados», y volver a armarla armaba la semana que terminaba. **En pruebas (GitHub) y en producción (app.kettaiapp.com) desde el 13 de diciembre.** La base de datos y la función `generate-plan` no cambian.

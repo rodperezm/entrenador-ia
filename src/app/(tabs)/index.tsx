@@ -212,7 +212,7 @@ function TodayCard({ generating, onGenerate }: { generating: boolean; onGenerate
   const openDay = () => router.push({ pathname: '/day/[day]', params: { day: cfg.day } });
 
   let title = `${ahead ? 'Mañana' : 'Hoy'}, ${DAY_LONG[cfg.day].toLowerCase()}`;
-  let detail = describeDayConfig(cfg, profile.conditions.length > 0, weekFocus(week.days)[cfg.day]?.focus);
+  let detail = describeDayConfig(cfg, profile.conditions.length > 0, weekFocus(week.days, ahead ?? undefined)[cfg.day]?.focus);
   let action: { label: string; onPress: () => void; ghost?: boolean } | null = null;
   let tooLong = false;
   let closingNote: string | null = null;
